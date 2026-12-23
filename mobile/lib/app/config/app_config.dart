@@ -31,7 +31,7 @@ abstract final class AppConfig {
   /// Never hard-coded: it is supplied at build time so the token can be
   /// rotated without a code change and never ends up in version control.
   ///
-  ///   flutter build apk --dart-define=MAPBOX_TOKEN=<your-mapbox-token>
+  ///   `flutter build apk --dart-define=MAPBOX_TOKEN=<your-mapbox-token>`
   ///
   /// When empty the map tiles and geocoding are skipped.
   static const String mapboxToken = String.fromEnvironment(

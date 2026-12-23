@@ -706,6 +706,42 @@ abstract class AppLocalizations {
   /// **'Reference'**
   String get bookingReference;
 
+  /// No description provided for @bookingDownloadReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Download receipt'**
+  String get bookingDownloadReceipt;
+
+  /// No description provided for @bookingProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get bookingProperty;
+
+  /// No description provided for @bookingDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get bookingDate;
+
+  /// No description provided for @bookingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get bookingTime;
+
+  /// No description provided for @bookingPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get bookingPeople;
+
+  /// No description provided for @bookingContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get bookingContact;
+
   /// No description provided for @bookingMyVisits.
   ///
   /// In en, this message translates to:

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/models/property.dart';
 import '../../../core/models/transaction.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/receipt.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_fields.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -163,6 +165,8 @@ class _VisitFormState extends ConsumerState<_VisitForm> {
   int _people = 1;
   final TextEditingController _notes = TextEditingController();
   bool _busy = false;
+  bool _downloading = false;
+  BookingReceipt? _receipt;
 
   @override
   void dispose() {
@@ -196,11 +200,29 @@ class _VisitFormState extends ConsumerState<_VisitForm> {
                 );
 
       if (!mounted) return;
-      Navigator.of(context).pop(
-        booking.bookingReference.isEmpty
-            ? l10n.bookingSuccess
-            : booking.bookingReference,
-      );
+      final agent = widget.property.agent;
+      final String locale = Localizations.localeOf(context).toLanguageTag();
+      final DateFormat dateFormat = DateFormat.yMMMd(locale);
+      final String dateLabel = _session?.date != null
+          ? dateFormat.format(_session!.date!.toLocal())
+          : dateFormat.format(_date.toLocal());
+      final String timeLabel = _session != null
+          ? _session!.startTime
+          : formatTimeOfDay(_time);
+      setState(() {
+        _receipt = BookingReceipt(
+          reference: booking.bookingReference,
+          propertyTitle: widget.property.title,
+          agentName: agent?.fullName ?? '',
+          agentPhones: agent?.phone != null && agent!.phone!.isNotEmpty
+              ? <String>[agent.phone!]
+              : const <String>[],
+          date: dateLabel,
+          time: timeLabel,
+          people: _people,
+          notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+        );
+      });
     } on Object {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -208,9 +230,37 @@ class _VisitFormState extends ConsumerState<_VisitForm> {
     }
   }
 
+  Future<void> _downloadReceipt() async {
+    final BookingReceipt? receipt = _receipt;
+    if (receipt == null) return;
+    setState(() => _downloading = true);
+    try {
+      await downloadBookingReceipt(receipt);
+    } on Object {
+      if (mounted) {
+        AppSnack.show(
+          context,
+          AppLocalizations.of(context).errorGeneric,
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final BookingReceipt? receipt = _receipt;
+    if (receipt != null) {
+      return _BookingReceiptView(
+        receipt: receipt,
+        l10n: l10n,
+        downloading: _downloading,
+        onDownload: _downloadReceipt,
+      );
+    }
     final AsyncValue<List<VisitSession>> sessions = ref.watch(
       visitSessionsProvider(widget.property.id),
     );
@@ -328,6 +378,126 @@ class _VisitFormState extends ConsumerState<_VisitForm> {
       initialTime: _time,
     );
     if (picked != null) setState(() => _time = picked);
+  }
+}
+
+class _BookingReceiptView extends StatelessWidget {
+  const _BookingReceiptView({
+    required this.receipt,
+    required this.l10n,
+    required this.downloading,
+    required this.onDownload,
+  });
+
+  final BookingReceipt receipt;
+  final AppLocalizations l10n;
+  final bool downloading;
+  final VoidCallback onDownload;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Color(0xFF16A34A),
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.bookingSuccess,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              receipt.reference,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Column(
+                children: <Widget>[
+                  _receiptRow(context, l10n.bookingProperty, receipt.propertyTitle),
+                  _receiptRow(context, l10n.bookingDate, receipt.date),
+                  _receiptRow(context, l10n.bookingTime, receipt.time),
+                  _receiptRow(context, l10n.bookingPeople, '${receipt.people}'),
+                  if (receipt.agentName.isNotEmpty)
+                    _receiptRow(context, l10n.propertyAgent, receipt.agentName),
+                  if (receipt.agentPhones.isNotEmpty)
+                    _receiptRow(
+                      context,
+                      l10n.bookingContact,
+                      receipt.agentPhones.join('  •  '),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            AppButton.primary(
+              label: l10n.bookingDownloadReceipt,
+              icon: Icons.download_rounded,
+              loading: downloading,
+              onPressed: downloading ? null : onDownload,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _receiptRow(BuildContext context, String label, String value) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

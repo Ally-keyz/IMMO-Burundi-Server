@@ -35,6 +35,7 @@ import { useAsyncData } from '../lib/useAsyncData';
 import PropertyGallery from '../components/PropertyGallery';
 import VisitBookingModal from '../components/VisitBookingModal';
 import VisitBookedSuccessModal from '../components/VisitBookedSuccessModal';
+import type { PlacedVisit } from '../lib/receipt';
 import ContactAgentModal from '../components/ContactAgentModal';
 import FilterChips from '../components/FilterChips';
 import Modal from '../components/Modal';
@@ -153,7 +154,7 @@ export default function PropertyDetailPage(): JSX.Element {
   const [buyFeedback, setBuyFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactNote, setContactNote] = useState<string | undefined>(undefined);
-  const [bookedRef, setBookedRef] = useState<string | null>(null);
+  const [booked, setBooked] = useState<PlacedVisit | null>(null);
   const [reportFeedback, setReportFeedback] = useState<string | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [comments, setComments] = useState<LocalComment[]>([]);
@@ -238,9 +239,9 @@ export default function PropertyDetailPage(): JSX.Element {
     setContactOpen(true);
   };
 
-  const handleVisitPlaced = (reference: string) => {
+  const handleVisitPlaced = (visit: PlacedVisit) => {
     setVisitOpen(false);
-    setBookedRef(reference);
+    setBooked(visit);
     /* Badge on the "My visits" rail item must increment immediately. */
     invalidateRailCounts();
   };
@@ -814,11 +815,14 @@ export default function PropertyDetailPage(): JSX.Element {
 
       {/* Visit placed success modal */}
       <VisitBookedSuccessModal
-        open={Boolean(bookedRef)}
-        reference={bookedRef ?? ''}
+        open={Boolean(booked)}
+        reference={booked?.reference ?? ''}
+        date={booked?.date ?? ''}
+        time={booked?.time ?? ''}
+        people={booked?.people ?? 1}
         agent={property.agent}
         propertyTitle={property.title}
-        onClose={() => setBookedRef(null)}
+        onClose={() => setBooked(null)}
       />
 
       {/* Direct agent contact — number + WhatsApp chat */}

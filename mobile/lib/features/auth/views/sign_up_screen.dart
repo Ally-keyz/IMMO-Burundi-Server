@@ -70,10 +70,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final String? phoneError = isValidBurundiMsisdn(phoneText)
         ? null
         : l10n.authPhoneRequired;
-    final String? emailError =
-        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
+    // Email is optional (the API stores a bare Burundi phone number without
+    // one), but when provided it has to look like an address.
+    final String? emailError = email.isEmpty
         ? null
-        : '${l10n.authEmail} ${l10n.commonRequired}';
+        : (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
+            ? null
+            : l10n.profileEmailInvalid);
 
     setState(() {
       _firstNameError = firstNameError;

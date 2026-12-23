@@ -5,8 +5,15 @@ export const registerSchema = z.object({
   firstName: z.string().min(1).max(80),
   lastName: z.string().min(1).max(80),
   phone: z.string().min(6).max(30),
-  email: z.string().email().optional(),
+  // Email is optional and may arrive as an empty string from the mobile app.
+  // Normalise blanks to undefined so `.email()` never rejects a missing value.
+  email: z.preprocess(
+    (v) => (v === '' || v === null ? undefined : v),
+    z.string().email().optional(),
+  ),
   password: z.string().min(8).max(128),
+  // Only CLIENT/CUSTOMER may self-register; agents are provisioned by admin.
+  role: z.enum(['CLIENT', 'CUSTOMER']).optional(),
   preferredLanguage: z.enum([...LANGUAGES]).optional(),
   preferredCurrency: z.enum([...CURRENCIES]).optional(),
 });

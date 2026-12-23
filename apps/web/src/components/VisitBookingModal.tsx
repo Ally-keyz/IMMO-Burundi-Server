@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import type { PropertyMediaDTO } from '@immo/shared-types';
 import { useLanguage } from '../contexts/LanguageContext';
+import type { PlacedVisit } from '../lib/receipt';
 import VisitBookingWizard from './VisitBookingWizard';
 
 interface VisitBookingModalProps {
@@ -11,7 +12,7 @@ interface VisitBookingModalProps {
   propertyId: string;
   media?: PropertyMediaDTO[];
   onClose: () => void;
-  onPlaced?: (reference: string) => void;
+  onPlaced?: (visit: PlacedVisit) => void;
 }
 
 /** Bottom sheet for booking a visit — slides up, full width, leaves 24% at the top. */

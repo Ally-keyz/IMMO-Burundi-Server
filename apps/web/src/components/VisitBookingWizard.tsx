@@ -9,11 +9,12 @@ import { formatDate } from '../lib/format';
 import type { PropertyMediaDTO } from '@immo/shared-types';
 import DatePicker from './pickers/DatePicker';
 import TimePicker from './pickers/TimePicker';
+import type { PlacedVisit } from '../lib/receipt';
 
 interface VisitBookingWizardProps {
   propertyId: string;
   media?: PropertyMediaDTO[];
-  onPlaced?: (reference: string) => void;
+  onPlaced?: (visit: PlacedVisit) => void;
 }
 
 export default function VisitBookingWizard({ propertyId, media, onPlaced }: VisitBookingWizardProps): JSX.Element {
@@ -33,7 +34,7 @@ export default function VisitBookingWizard({ propertyId, media, onPlaced }: Visi
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState<{ reference: string } | null>(null);
+  const [done, setDone] = useState<PlacedVisit | null>(null);
 
   useEffect(() => {
     visitsApi
@@ -84,14 +85,25 @@ export default function VisitBookingWizard({ propertyId, media, onPlaced }: Visi
               startTime,
               numberOfPeople: Number(people) || 1,
             });
-      setDone({ reference: booking.bookingReference });
-      onPlaced?.(booking.bookingReference);
+
+      const selected = selectedSession ? sessions.find((s) => s._id === selectedSession) : undefined;
+      const visitDate = !useAnyTime && selected ? formatDate(selected.date) : preferredDate;
+      const visitTime = !useAnyTime && selected ? selected.startTime : startTime;
+
+      const placed: PlacedVisit = {
+        reference: booking.bookingReference,
+        date: visitDate,
+        time: visitTime,
+        people: Number(people) || 1,
+      };
+      setDone(placed);
+      onPlaced?.(placed);
     } catch (err) {
       setError(getApiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
-  }, [selectedSession, useAnyTime, propertyId, preferredDate, startTime, people, onPlaced]);
+  }, [selectedSession, useAnyTime, propertyId, preferredDate, startTime, people, sessions, onPlaced]);
 
   if (status === 'loading') {
     return (

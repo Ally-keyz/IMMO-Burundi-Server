@@ -335,6 +335,24 @@ class AppLocalizationsSw extends AppLocalizations {
   String get bookingReference => 'Kumbukumbu';
 
   @override
+  String get bookingDownloadReceipt => 'Pakua risiti';
+
+  @override
+  String get bookingProperty => 'Mali';
+
+  @override
+  String get bookingDate => 'Tarehe';
+
+  @override
+  String get bookingTime => 'Muda';
+
+  @override
+  String get bookingPeople => 'Watu';
+
+  @override
+  String get bookingContact => 'Mawasiliano';
+
+  @override
   String get bookingMyVisits => 'Vitembeleo vyangu';
 
   @override

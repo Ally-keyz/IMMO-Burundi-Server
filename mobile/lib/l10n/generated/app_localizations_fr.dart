@@ -339,6 +339,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingReference => 'Référence';
 
   @override
+  String get bookingDownloadReceipt => 'Télécharger le reçu';
+
+  @override
+  String get bookingProperty => 'Bien';
+
+  @override
+  String get bookingDate => 'Date';
+
+  @override
+  String get bookingTime => 'Heure';
+
+  @override
+  String get bookingPeople => 'Personnes';
+
+  @override
+  String get bookingContact => 'Contact';
+
+  @override
   String get bookingMyVisits => 'Mes visites';
 
   @override

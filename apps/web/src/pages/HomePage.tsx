@@ -29,7 +29,7 @@ import { itemListSchema } from '../lib/seo/jsonld';
 import { Seo, withGlobalJsonLd } from '../components/seo/Seo';
 import { formatNumber } from '../lib/format';
 
-const GRID = 'grid grid-cols-1 gap-6 md:grid-cols-2 desktop:grid-cols-3';
+const GRID = 'grid grid-cols-2 gap-4 md:gap-6 desktop:grid-cols-3';
 
 function primaryImage(p: PropertySummaryDTO): string {
   const primary = p.media?.find((m) => m.isPrimary) ?? p.media?.[0];
@@ -154,20 +154,20 @@ export default function HomePage(): JSX.Element {
           action={<ViewAllLink to="/search" label={t('common.viewAll')} />}
         />
         {locations.loading ? (
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="scrollbar-hide flex gap-3 overflow-x-auto pb-1 md:flex-wrap md:justify-center md:overflow-visible">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-10 w-32 animate-pulse rounded-full bg-gray-200" />
+              <div key={i} className="h-10 w-32 shrink-0 animate-pulse rounded-full bg-gray-200 md:shrink" />
             ))}
           </div>
         ) : locations.error ? (
           <ErrorState title={t('error.loadFailed')} message={locations.error} onRetry={locations.reload} />
         ) : locations.data && locations.data.length > 0 ? (
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="scrollbar-hide flex gap-3 overflow-x-auto pb-1 md:flex-wrap md:justify-center md:overflow-visible">
             {locations.data.map((loc: PopularLocation) => (
               <Link
                 key={loc.provinceId}
                 to={`/search?province=${encodeURIComponent(loc.provinceId)}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-gray-200 bg-surface px-4 text-ui font-medium text-gray-900 transition-all duration-200 hover:border-gray-300 hover:bg-gray-50"
+                className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-gray-200 bg-surface px-4 text-ui font-medium text-gray-900 transition-all duration-200 hover:border-gray-300 hover:bg-gray-50 md:shrink"
               >
                 <MapPin className="h-4 w-4 text-gray-500" aria-hidden="true" />
                 <span>{loc.name}</span>

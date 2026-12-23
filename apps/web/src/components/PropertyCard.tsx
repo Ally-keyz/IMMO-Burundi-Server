@@ -103,15 +103,15 @@ export default function PropertyCard({ property, onFavoriteChange, favorite: fav
         {property.verification?.status === 'VERIFIED' || property.verification?.status === 'FULLY_VERIFIED' ? (
           <span
             title={t('property.verified')}
-            className="absolute bottom-3 left-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 shadow-soft"
+            className="absolute bottom-2 left-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 shadow-soft sm:bottom-3 sm:left-3 sm:h-8 sm:w-8"
           >
-            <BadgeCheck className="h-[18px] w-[18px] text-white" aria-hidden="true" />
+            <BadgeCheck className="h-4 w-4 text-white sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
           </span>
         ) : null}
 
         {/* Hover overlay controls (top-right, 12px from edges, 40px circles) */}
-        <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
-          <div className="flex items-center gap-2 opacity-100 sm:translate-x-1 sm:opacity-0 sm:transition-all sm:duration-150 sm:group-hover:translate-x-0 sm:group-hover:opacity-100">
+        <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 opacity-100 sm:translate-x-1 sm:opacity-0 sm:transition-all sm:duration-150 sm:group-hover:translate-x-0 sm:group-hover:opacity-100">
             <button
               type="button"
               onClick={(e) => {
@@ -119,7 +119,7 @@ export default function PropertyCard({ property, onFavoriteChange, favorite: fav
                 e.preventDefault();
               }}
               aria-label="More options"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface/90 text-gray-800 shadow-soft backdrop-blur transition-colors hover:bg-surface"
+              className="hidden h-10 w-10 items-center justify-center rounded-full bg-surface/90 text-gray-800 shadow-soft backdrop-blur transition-colors hover:bg-surface sm:flex"
             >
               <MoreHorizontal className="h-5 w-5 text-gray-700" aria-hidden="true" />
             </button>
@@ -128,10 +128,10 @@ export default function PropertyCard({ property, onFavoriteChange, favorite: fav
               onClick={toggleFavorite}
               aria-label={isFavorite ? t('property.removed') : t('property.saved')}
               aria-pressed={isFavorite}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface/90 shadow-soft backdrop-blur transition-transform hover:scale-105"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 shadow-soft backdrop-blur transition-transform hover:scale-105 sm:h-10 sm:w-10"
             >
               <Heart
-                className={`h-5 w-5 ${isFavorite ? 'fill-notVerified text-notVerified' : 'text-gray-800'}`}
+                className={`h-4 w-4 sm:h-5 sm:w-5 ${isFavorite ? 'fill-notVerified text-notVerified' : 'text-gray-800'}`}
                 aria-hidden="true"
               />
             </button>
@@ -140,8 +140,8 @@ export default function PropertyCard({ property, onFavoriteChange, favorite: fav
       </div>
 
       {/* ── Author / stats row — 8px under the image ─────────────── */}
-      <div className="mt-2 flex h-[50px] items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="mt-2 flex h-[44px] items-center justify-between gap-2 sm:h-[50px] sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {property.agent ? (
             <Link
               to={`/agent/${property.agent.id}`}
@@ -149,7 +149,7 @@ export default function PropertyCard({ property, onFavoriteChange, favorite: fav
                 e.stopPropagation();
                 e.preventDefault();
               }}
-              className="flex min-w-0 items-center gap-3"
+              className="flex min-w-0 items-center gap-2 sm:gap-3"
               aria-label={`${property.agent.firstName} ${property.agent.lastName}`}
             >
               {property.agent.photoUrl ? (
@@ -157,10 +157,10 @@ export default function PropertyCard({ property, onFavoriteChange, favorite: fav
                   src={property.agent.photoUrl}
                   alt=""
                   loading="lazy"
-                  className="h-[30px] w-[30px] shrink-0 rounded-full object-cover"
+                  className="h-7 w-7 shrink-0 rounded-full object-cover sm:h-[30px] sm:w-[30px]"
                 />
               ) : (
-                <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 sm:h-[30px] sm:w-[30px]">
                   {property.agent.firstName?.[0] ?? <Building2 className="h-4 w-4" />}
                 </span>
               )}
@@ -173,13 +173,13 @@ export default function PropertyCard({ property, onFavoriteChange, favorite: fav
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-5 text-secondary">
-          <span className="flex items-center gap-2 text-card-stats font-medium" title={t('property.saves')}>
-            <ThumbsUp className="h-[22px] w-[22px] text-gray-900" aria-hidden="true" />
+        <div className="flex shrink-0 items-center gap-2.5 text-secondary sm:gap-5">
+          <span className="flex items-center gap-1 text-card-stats font-medium sm:gap-2" title={t('property.saves')}>
+            <ThumbsUp className="h-4 w-4 text-gray-900 sm:h-[22px] sm:w-[22px]" aria-hidden="true" />
             {formatCompact(saves)}
           </span>
-          <span className="flex items-center gap-2 text-card-stats font-medium" title={t('property.views')}>
-            <Eye className="h-[22px] w-[22px] text-gray-900" aria-hidden="true" />
+          <span className="flex items-center gap-1 text-card-stats font-medium sm:gap-2" title={t('property.views')}>
+            <Eye className="h-4 w-4 text-gray-900 sm:h-[22px] sm:w-[22px]" aria-hidden="true" />
             {formatCompact(views)}
           </span>
         </div>

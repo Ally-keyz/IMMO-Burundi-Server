@@ -5,14 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/responsive.dart';
+import '../../../app/theme/auth_theme.dart';
 import '../../../core/models/user.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/widgets/app_buttons.dart';
-import '../../../core/widgets/app_fields.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/auth_controller.dart';
-import 'sign_in_screen.dart';
+import '../widgets/auth_widgets.dart';
 
 /// Finish setting up an invited account (`immo://setup-account/<token>`).
 ///
@@ -121,61 +119,69 @@ class _SetupAccountScreenState extends ConsumerState<SetupAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.authCreateAccount)),
-      body: SafeArea(
-        child: ResponsiveScrollView(
-          children: <Widget>[
-            if (_name != null && _name!.isNotEmpty) ...<Widget>[
-              Text(_name!, style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            if (_email != null && _email!.isNotEmpty)
-              Text(
-                _email!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            const SizedBox(height: AppSpacing.xxl),
-            if (!_linkValid) ...<Widget>[
-              AuthErrorBanner(message: _formError ?? ''),
-              const SizedBox(height: AppSpacing.lg),
-              AppButton.primary(
-                label: l10n.authLogin,
-                onPressed: () => context.pushReplacement('/auth/sign-in'),
-              ),
-            ] else ...<Widget>[
-              PasswordField(
-                controller: _password,
-                label: l10n.authPassword,
-                hint: l10n.authPasswordPlaceholder,
-                textInputAction: TextInputAction.next,
-                errorText: _passwordError,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              PasswordField(
-                controller: _confirm,
-                label: l10n.authConfirmPassword,
-                errorText: _confirmError,
-                onSubmitted: (_) => _submit(),
-              ),
-              if (_formError != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.lg),
-                AuthErrorBanner(message: _formError!),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              AppButton.primary(
-                label: l10n.authCreateAccount,
-                loading: _busy,
-                onPressed: _submit,
-              ),
-            ],
-          ],
+    return AuthScaffold(
+      title: 'IMMO BURUNDI',
+      subtitle: l10n.homeTagline,
+      children: <Widget>[
+        Text(
+          l10n.authCreateAccount,
+          style: AuthTypography.display(24, height: 1.2),
         ),
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        if (_name != null && _name!.isNotEmpty) ...<Widget>[
+          Text(
+            _name!,
+            style: AuthTypography.body(
+              14,
+              weight: FontWeight.w600,
+              color: AuthColors.deepBlue,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
+        if (_email != null && _email!.isNotEmpty)
+          Text(_email!, style: AuthTypography.body(13)),
+        const SizedBox(height: AppSpacing.xxl),
+        if (!_linkValid) ...<Widget>[
+          AuthErrorBanner(message: _formError ?? ''),
+          const SizedBox(height: AppSpacing.lg),
+          AuthPrimaryButton(
+            label: l10n.authLogin,
+            onPressed: () => context.pushReplacement('/auth/sign-in'),
+          ),
+        ] else ...<Widget>[
+          FloatingLabelInput(
+            controller: _password,
+            label: l10n.authPassword,
+            hint: l10n.authPasswordPlaceholder,
+            obscure: true,
+            prefixIcon: Icons.lock_outline_rounded,
+            textInputAction: TextInputAction.next,
+            errorText: _passwordError,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          FloatingLabelInput(
+            controller: _confirm,
+            label: l10n.authConfirmPassword,
+            obscure: true,
+            prefixIcon: Icons.lock_outline_rounded,
+            errorText: _confirmError,
+            onSubmitted: (_) => _submit(),
+          ),
+          if (_formError != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.lg),
+            AuthErrorBanner(message: _formError!),
+          ],
+          const SizedBox(height: AppSpacing.xl),
+          AuthPrimaryButton(
+            label: l10n.authCreateAccount,
+            loading: _busy,
+            onPressed: _submit,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.xxl),
+      ],
     );
   }
 }

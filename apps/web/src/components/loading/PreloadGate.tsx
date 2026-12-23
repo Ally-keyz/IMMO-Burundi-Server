@@ -3,7 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import LoadingScreen from './LoadingScreen';
 import { propertiesApi, geoApi } from '../../lib/api';
 
-const HERO_VIDEO_URL = '/assets/videos/vid.mp4';
+const HERO_VIDEO_URL = '/assets/videos/vid-v2.mp4';
 const HERO_POSTER_URL =
   'https://images.unsplash.com/photo-1757356657991-c3fd6e2e812e?w=2400&q=80&auto=format&fit=crop';
 

@@ -5,7 +5,6 @@ import { CurrencyProvider } from './contexts/CurrencyContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Layout from './components/layout/Layout';
-import RouteLoader from './components/loading/RouteLoader';
 import ProtectedRoute from './components/ProtectedRoute';
 import AgentRoute from './components/AgentRoute';
 import NonAgentRoute from './components/NonAgentRoute';
@@ -41,9 +40,8 @@ export default function App(): JSX.Element {
         <LanguageProvider>
           <CurrencyProvider>
             <NotificationProvider>
-              <RouteLoader>
-                <Layout>
-                  <Routes>
+              <Layout>
+                <Routes>
                     <Route path="/" element={<NonAgentRoute><HomePage /></NonAgentRoute>} />
                     <Route path="/search" element={<NonAgentRoute><SearchPage /></NonAgentRoute>} />
                     <Route path="/buy" element={<NonAgentRoute><BuyPage /></NonAgentRoute>} />
@@ -93,7 +91,6 @@ export default function App(): JSX.Element {
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
               </Layout>
-              </RouteLoader>
             </NotificationProvider>
         </CurrencyProvider>
       </LanguageProvider>

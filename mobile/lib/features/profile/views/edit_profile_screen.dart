@@ -18,27 +18,27 @@ import '../../../core/widgets/app_image.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../auth/data/auth_state.dart';
-import '../../auth/views/sign_in_screen.dart';
+import '../../auth/widgets/auth_widgets.dart';
 import '../data/account_provider.dart';
 
-/// Account settings — the mobile equivalent of the website's `SettingsPage`
+/// Account settings â€” the mobile equivalent of the website's `SettingsPage`
 /// (`apps/web/src/pages/SettingsPage.tsx`).
 ///
 /// Three sections, because those are the three the site exposes that this app
 /// does not already cover elsewhere:
 ///
-///  * **Profile photo** — pick, upload to `POST /files/upload`, then save the
+///  * **Profile photo** â€” pick, upload to `POST /files/upload`, then save the
 ///    returned URL with `PATCH /users/:id`. Removing a photo is the same PATCH
 ///    with an empty `photoUrl`, which is what the site does.
-///  * **Personal information** — first name, last name, phone and email.
-///  * **Security** — a password change, which needs the current password.
+///  * **Personal information** â€” first name, last name, phone and email.
+///  * **Security** â€” a password change, which needs the current password.
 ///
 /// Appearance, language and currency stay on the settings screen: they are
 /// device preferences the site also keeps local, and duplicating them here would
 /// mean two places changing the same thing.
 ///
 /// `address` is deliberately absent. It is not in the API's `EDITABLE_FIELDS`,
-/// so the server ignores it — a field that silently does nothing is worse than no
+/// so the server ignores it â€” a field that silently does nothing is worse than no
 /// field at all.
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -104,7 +104,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   /// The signed-in user, watched so the avatar and name update the moment a save
-  /// lands — `AuthController.updateUser` replaces the cached user in place.
+  /// lands â€” `AuthController.updateUser` replaces the cached user in place.
   AppUser? _readUser() {
     final AuthState auth = ref.read(authControllerProvider);
     return auth is AuthSignedIn ? auth.user : null;
@@ -438,7 +438,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 }
 
-/// Card section with a title, a line of explanation and a body — the website's
+/// Card section with a title, a line of explanation and a body â€” the website's
 /// settings panes stacked vertically instead of behind a sidebar.
 class _SectionShell extends StatelessWidget {
   const _SectionShell({
@@ -626,7 +626,7 @@ class _PersonalSection extends StatelessWidget {
   final bool saving;
   final bool dirty;
 
-  /// Fires on any keystroke in any of the four fields. The value is not used —
+  /// Fires on any keystroke in any of the four fields. The value is not used â€”
   /// the section only needs to know that something changed, so a stale
   /// validation error can be cleared and the Save button can re-enable.
   final VoidCallback onChanged;

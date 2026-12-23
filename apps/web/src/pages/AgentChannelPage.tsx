@@ -170,7 +170,7 @@ export default function AgentChannelPage(): JSX.Element {
           type="button"
           onClick={() => setSort(s.id)}
           className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-            sort === s.id ? 'bg-ink text-white' : 'border border-gray-200 bg-surface text-gray-700 hover:bg-gray-50'
+            sort === s.id ? 'bg-accent text-ink' : 'border border-gray-200 bg-surface text-gray-700 hover:bg-gray-50'
           }`}
         >
           {s.label}
@@ -484,7 +484,7 @@ export default function AgentChannelPage(): JSX.Element {
             <button
               type="button"
               onClick={() => setContactOpen(true)}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-all duration-200 hover:scale-[1.03] hover:bg-gray-950 active:scale-[0.98]"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-ink transition-all duration-200 hover:scale-[1.03] hover:bg-accent-strong active:scale-[0.98]"
             >
               <User className="h-4 w-4" />
               {t('property.contactAgent')}
@@ -608,7 +608,7 @@ export default function AgentChannelPage(): JSX.Element {
                     type="button"
                     onClick={() => setListingType('')}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      listingType === '' ? 'bg-ink text-white' : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
+                      listingType === '' ? 'bg-accent text-ink' : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     {t('common.all')}
@@ -619,7 +619,7 @@ export default function AgentChannelPage(): JSX.Element {
                       type="button"
                       onClick={() => setListingType(o.value as ListingType)}
                       className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        listingType === o.value ? 'bg-ink text-white' : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
+                        listingType === o.value ? 'bg-accent text-ink' : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
                       }`}
                     >
                       {t(o.labelKey)}

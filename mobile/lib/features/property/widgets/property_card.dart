@@ -1,25 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/config/app_config.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/responsive.dart';
-import '../../../core/models/enums.dart';
 import '../../../core/models/property.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../saved/data/saved_controller.dart';
 import '../../settings/data/preferences_controller.dart';
 
-/// The feed card.
-///
-/// One layout for every surface, because the website has exactly one property
-/// card and three different mobile cards meant the same listing looked like
-/// three different products.
+const double _kGridSpacing = 12;
+const double _kCardImageAspect = 3 / 4;
+const double _kCardDetailsBudget = 100;
+const EdgeInsets _kGridPadding = EdgeInsets.symmetric(
+  horizontal: AppSpacing.pageMargin,
+);
+
+/// Property card styled after Wizzo's ProductCard: rounded portrait image with
+/// a corner badge, save heart and accent action bubble; price, two-line title
+/// and agent/views row underneath.
 class PropertyCard extends ConsumerWidget {
   const PropertyCard({
     required this.property,
@@ -27,16 +30,19 @@ class PropertyCard extends ConsumerWidget {
     this.width,
     this.onTap,
     this.showSaveButton = true,
+    this.imageAspectRatio = _kCardImageAspect,
   });
 
   final PropertySummary property;
   final double? width;
   final VoidCallback? onTap;
   final bool showSaveButton;
+  final double imageAspectRatio;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     final AppPalette p = AppPalette.of(context);
     final Formatters f = Formatters(l10n.localeName);
     final PreferencesState prefs = ref.watch(preferencesProvider);
@@ -44,295 +50,354 @@ class PropertyCard extends ConsumerWidget {
         ref.watch(exchangeRateProvider).valueOrNull?.usdToBif ??
         AppConfig.fallbackUsdToBif;
 
-    return SizedBox(
-      width: width,
-      // One node for the whole card rather than a dozen.
-      //
-      // Untouched, a screen reader walks the card's innards: the image, each
-      // badge, the price, the title, then a "place" icon before the location and
-      // a "bed" icon before the bedroom count. That is a dozen swipes to learn
-      // what one sentence could say, and the icons are decoration being read
-      // aloud. Merging collapses the card to a single button whose label is the
-      // same facts in a readable order.
-      child: Semantics(
-        container: true,
-        button: true,
-        label: _semanticLabel(l10n, f, prefs, rate),
-        child: Material(
-          color: p.surface,
-          borderRadius: AppRadii.brLg,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap ?? () => context.push('/property/${property.id}'),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: AppRadii.brLg,
-                border: Border.all(color: p.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Stack(
-                    children: <Widget>[
-                      // The card's own label already carries the listing's facts, so
-                      // announcing the photo, badges and every text run as well
-                      // would read the same content twice. The save heart is left
-                      // out of this on purpose: it is its own button, and hiding it
-                      // here would make the card impossible to unsave by keyboard.
-                      ExcludeSemantics(
-                        child: Stack(
-                          children: <Widget>[
-                            AppCardImage(
-                              url: property.coverUrl,
-                              height: 160,
-                              width: double.infinity,
-                            ),
-                            Positioned(
-                              top: AppSpacing.sm,
-                              left: AppSpacing.sm,
-                              child: _TopBadges(property: property),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (showSaveButton)
-                        Positioned(
-                          top: AppSpacing.xs,
-                          right: AppSpacing.xs,
-                          child: SaveButton(
-                            propertyId: property.id,
-                            isFavorite: property.isFavorite,
-                          ),
-                        ),
-                    ],
+    final String agentName =
+        property.agent?.agencyName.isNotEmpty == true
+        ? property.agent!.agencyName
+        : (property.agent?.fullName ?? 'IMMO BURUNDI');
+    final String price = f.price(
+      property.price.amount,
+      property.price.currency,
+      prefs.currency,
+      rate,
+    );
+
+    Widget imageStack() => RepaintBoundary(
+      child: AspectRatio(
+        aspectRatio: imageAspectRatio,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            AppImage(
+              url: property.coverUrl,
+              fit: BoxFit.cover,
+              borderRadius: AppRadii.brSm,
+            ),
+            Positioned(
+              left: 8,
+              top: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  property.listingType.isRental
+                      ? l10n.propertyForRent
+                      : l10n.propertyForSale,
+                  style: const TextStyle(
+                    color: AppColors.onAccent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
                   ),
-                  ExcludeSemantics(
-                    child: Padding(
-                      padding: AppSpacing.card,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            f.price(
-                              property.price.amount,
-                              property.price.currency,
-                              prefs.currency,
-                              rate,
-                            ),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            property.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Row(
-                            children: <Widget>[
-                              Icon(
-                                Icons.place_outlined,
-                                size: 14,
-                                color: p.textSecondary,
-                              ),
-                              const SizedBox(width: 3),
-                              Expanded(
-                                child: Text(
-                                  property.location.formatted,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: p.textSecondary),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Wrap(
-                            spacing: AppSpacing.md,
-                            runSpacing: AppSpacing.xs,
-                            children: <Widget>[
-                              if (property.features.bedrooms != null)
-                                _Fact(
-                                  icon: Icons.bed_outlined,
-                                  value: f.count(property.features.bedrooms!),
-                                ),
-                              if (property.features.bathrooms != null)
-                                _Fact(
-                                  icon: Icons.bathtub_outlined,
-                                  value: f.count(property.features.bathrooms!),
-                                ),
-                              if (property.features.surfaceArea != null)
-                                _Fact(
-                                  icon: Icons.square_foot_rounded,
-                                  value: f.surface(
-                                    property.features.surfaceArea,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
+                ),
+              ),
+            ),
+            if (showSaveButton)
+              Positioned(
+                right: 8,
+                top: 8,
+                child: SaveButton(
+                  propertyId: property.id,
+                  isFavorite: property.isFavorite,
+                ),
+              ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: Material(
+                color: AppColors.accent,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap ?? () => context.push('/property/${property.id}'),
+                  child: const SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Center(
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: AppColors.onAccent,
                       ),
                     ),
                   ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final Widget details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          price,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: AppColors.accent,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          property.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: <Widget>[
+            Flexible(
+              child: Text(
+                agentName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: p.textSecondary,
+                ),
+              ),
+            ),
+            if (property.agent?.topAgent ?? false) ...<Widget>[
+              const SizedBox(width: 4),
+              const Icon(Icons.verified, size: 12, color: AppColors.brand),
+            ],
+            const Spacer(),
+            Icon(
+              Icons.visibility_outlined,
+              size: 11,
+              color: p.textSecondary,
+            ),
+            const SizedBox(width: 2),
+            Text(
+              f.compactCount(property.stats.views),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: p.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool bounded = constraints.hasBoundedHeight;
+        return Semantics(
+          container: true,
+          button: true,
+          label:
+              '${property.title}. $price. ${property.location.formatted}. $agentName',
+          child: GestureDetector(
+            onTap: onTap ?? () => context.push('/property/${property.id}'),
+            child: SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+                children: <Widget>[
+                  if (bounded) Expanded(child: imageStack()) else imageStack(),
+                  const SizedBox(height: 10),
+                  details,
                 ],
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
-  }
-
-  /// What a screen reader says for one card.
-  ///
-  /// Only the facts a buyer would actually use to decide whether to open the
-  /// listing. The badges are deliberately left out: they are visual shorthand,
-  /// and "verified" is conveyed by the site's own trust signals on the detail
-  /// page where there is room to explain it.
-  String _semanticLabel(
-    AppLocalizations l10n,
-    Formatters f,
-    PreferencesState prefs,
-    double rate,
-  ) {
-    final List<String> parts = <String>[
-      property.title,
-      f.price(
-        property.price.amount,
-        property.price.currency,
-        prefs.currency,
-        rate,
-      ),
-      property.location.formatted,
-    ];
-
-    final List<String> facts = <String>[
-      if (property.features.bedrooms != null)
-        _rooms(
-          property.features.bedrooms!,
-          l10n.propertyBedroomsShort,
-          l10n.propertyBedroomsShortPlural,
-          f,
-        ),
-      if (property.features.bathrooms != null)
-        _rooms(
-          property.features.bathrooms!,
-          l10n.propertyBathroomsShort,
-          l10n.propertyBathroomsShortPlural,
-          f,
-        ),
-      if (property.features.surfaceArea != null)
-        f.surface(property.features.surfaceArea),
-    ];
-    if (facts.isNotEmpty) parts.add(facts.join(', '));
-
-    return parts.join('. ');
-  }
-
-  /// "1 bedroom" but "3 bedrooms" — said aloud, a bare "3 bed" is ambiguous.
-  static String _rooms(
-    int count,
-    String Function(String) one,
-    String Function(String) many,
-    Formatters f,
-  ) {
-    final String n = f.count(count);
-    return count == 1 ? one(n) : many(n);
   }
 }
 
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.value});
+double _cellAspectRatio({
+  required double width,
+  required int crossAxisCount,
+  required double spacing,
+  required EdgeInsets padding,
+}) {
+  final double available = width - padding.horizontal;
+  final double cardWidth =
+      (available - spacing * (crossAxisCount - 1)) / crossAxisCount;
+  if (cardWidth <= 0) return 1;
+  final double cellHeight = cardWidth / _kCardImageAspect + _kCardDetailsBudget;
+  return cardWidth / cellHeight;
+}
 
-  final IconData icon;
-  final String value;
+/// Two properties per row, like Wizzo's [ProductGrid].
+class PropertyGrid extends StatelessWidget {
+  const PropertyGrid({
+    super.key,
+    required this.products,
+    this.crossAxisCount = 2,
+    this.spacing = _kGridSpacing,
+    this.padding = _kGridPadding,
+  });
+
+  final List<PropertySummary> products;
+  final int crossAxisCount;
+  final double spacing;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette p = AppPalette.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(icon, size: 14, color: p.textSecondary),
-        const SizedBox(width: 3),
-        Text(
-          value,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
-        ),
-      ],
+    if (products.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double ratio = _cellAspectRatio(
+          width: constraints.maxWidth,
+          crossAxisCount: crossAxisCount,
+          spacing: spacing,
+          padding: padding,
+        );
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: padding,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+            childAspectRatio: ratio,
+          ),
+          itemCount: products.length,
+          itemBuilder: (BuildContext context, int index) =>
+              PropertyCard(property: products[index]),
+        );
+      },
     );
   }
 }
 
-/// Verified / featured / new badges, top-left, in the same order as the site.
-class _TopBadges extends StatelessWidget {
-  const _TopBadges({required this.property});
+/// Sliver form of [PropertyGrid] for CustomScrollView feeds.
+class SliverPropertyGrid extends StatelessWidget {
+  const SliverPropertyGrid({
+    super.key,
+    required this.products,
+    this.crossAxisCount = 2,
+    this.spacing = _kGridSpacing,
+    this.padding = _kGridPadding,
+  });
 
-  final PropertySummary property;
+  final List<PropertySummary> products;
+  final int crossAxisCount;
+  final double spacing;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<Widget> badges = <Widget>[];
-
-    if (property.verification.status == VerificationStatus.verified) {
-      badges.add(
-        AppBadge(
-          label: l10n.verificationVerified,
-          color: AppColors.verified,
-          icon: Icons.verified_rounded,
-        ),
-      );
+    if (products.isEmpty) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
-    if (property.badges.featured) {
-      badges.add(
-        AppBadge.semantic(
-          'accent',
-          label: l10n.badgeFeatured,
-          icon: Icons.star_rounded,
-        ),
-      );
-    }
-    if (property.badges.isNew) {
-      badges.add(AppBadge.semantic('brand', label: l10n.badgeNew));
-    }
-    if (badges.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (int i = 0; i < badges.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(height: AppSpacing.xs),
-          badges[i],
-        ],
-      ],
+    return SliverLayoutBuilder(
+      builder: (BuildContext context, SliverConstraints constraints) {
+        final double ratio = _cellAspectRatio(
+          width: constraints.crossAxisExtent,
+          crossAxisCount: crossAxisCount,
+          spacing: spacing,
+          padding: padding,
+        );
+        return SliverPadding(
+          padding: padding,
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: spacing,
+              crossAxisSpacing: spacing,
+              childAspectRatio: ratio,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (BuildContext context, int index) =>
+                  PropertyCard(property: products[index]),
+              childCount: products.length,
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// A horizontal row or grid of feed cards, with the pull-to-refresh and
-/// infinite-scroll behaviour every feed needs.
+/// Loading skeleton matching the 2-per-row PropertyGrid geometry.
+class PropertyGridSkeleton extends StatelessWidget {
+  const PropertyGridSkeleton({
+    super.key,
+    this.crossAxisCount = 2,
+    this.itemCount = 6,
+    this.spacing = _kGridSpacing,
+    this.padding = _kGridPadding,
+  });
+
+  final int crossAxisCount;
+  final int itemCount;
+  final double spacing;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double ratio = _cellAspectRatio(
+          width: constraints.maxWidth,
+          crossAxisCount: crossAxisCount,
+          spacing: spacing,
+          padding: padding,
+        );
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: padding,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+            childAspectRatio: ratio,
+          ),
+          itemCount: itemCount,
+          itemBuilder: (_, _) => const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              AspectRatio(aspectRatio: _kCardImageAspect, child: ShimmerBox(radius: 8)),
+              SizedBox(height: 10),
+              ShimmerBox(width: 110, height: 18),
+              SizedBox(height: 6),
+              ShimmerBox(height: 14),
+              SizedBox(height: 4),
+              ShimmerBox(height: 14, width: 80),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Paginated property feed used by Explore, Saved and category pages.
 class PropertyFeed extends ConsumerStatefulWidget {
   const PropertyFeed({
     required this.builder,
     super.key,
-    this.padding = AppSpacing.page,
+    this.padding = _kGridPadding,
     this.emptyWidget,
+    this.header,
+    this.footer,
   });
 
-  /// Called for page 1 (refresh) and page N (scroll). Must return only the new
-  /// batch for that page - the feed appends it to what it already holds.
   final Future<List<PropertySummary>> Function(int page) builder;
-
   final EdgeInsetsGeometry padding;
-
-  /// Shown when page 1 comes back empty, e.g. "nothing saved yet".
   final Widget? emptyWidget;
+  final Widget? header;
+  final Widget? footer;
 
   @override
   ConsumerState<PropertyFeed> createState() => _PropertyFeedState();
@@ -340,7 +405,6 @@ class PropertyFeed extends ConsumerStatefulWidget {
 
 class _PropertyFeedState extends ConsumerState<PropertyFeed> {
   final ScrollController _scroll = ScrollController();
-
   final List<PropertySummary> _items = <PropertySummary>[];
   int _page = 1;
   bool _loading = false;
@@ -351,10 +415,8 @@ class _PropertyFeedState extends ConsumerState<PropertyFeed> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
-    _loadInitial();
+    _load(1);
   }
-
-  void _loadInitial() => _load(1);
 
   @override
   void dispose() {
@@ -366,7 +428,7 @@ class _PropertyFeedState extends ConsumerState<PropertyFeed> {
 
   void _onScroll() {
     if (!_scroll.hasClients || _loading || _done) return;
-    if (_scroll.position.pixels < _scroll.position.maxScrollExtent - 400) {
+    if (_scroll.position.pixels < _scroll.position.maxScrollExtent - 500) {
       return;
     }
     _load(_page + 1);
@@ -399,87 +461,70 @@ class _PropertyFeedState extends ConsumerState<PropertyFeed> {
 
   @override
   Widget build(BuildContext context) {
-    if (_error != null && _items.isEmpty) {
-      return AppErrorState(error: _error!, onRetry: () => _load(1));
-    }
-    if (_items.isEmpty && _loading) return const AppSkeletonList();
-    if (_items.isEmpty && _done) {
-      final Widget? empty = widget.emptyWidget;
-      if (empty != null) return empty;
+    final bool hasError = _error != null && _items.isEmpty;
+    final bool initialLoading = _items.isEmpty && _loading;
+    final bool isEmptyState =
+        _items.isEmpty && _done && !_loading && !hasError;
+
+    Widget bodySliver;
+    if (hasError) {
+      bodySliver = SliverFillRemaining(
+        hasScrollBody: false,
+        child: AppErrorState(error: _error!, onRetry: () => _load(1)),
+      );
+    } else if (initialLoading) {
+      bodySliver = const SliverToBoxAdapter(child: PropertyGridSkeleton());
+    } else if (isEmptyState) {
+      bodySliver = SliverFillRemaining(
+        hasScrollBody: false,
+        child: widget.emptyWidget ?? const SizedBox.shrink(),
+      );
+    } else {
+      bodySliver = SliverPadding(
+        padding: widget.padding,
+        sliver: SliverLayoutBuilder(
+          builder: (BuildContext context, SliverConstraints constraints) {
+            final double width = constraints.crossAxisExtent;
+            final int columns = width >= 840 ? 3 : 2;
+            const double gap = _kGridSpacing;
+            final double cardWidth = (width - gap * (columns - 1)) / columns;
+            final double cardHeight =
+                cardWidth / _kCardImageAspect + _kCardDetailsBudget;
+            return SliverGrid(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: _kGridSpacing,
+                crossAxisSpacing: gap,
+                mainAxisExtent: cardHeight,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (BuildContext context, int index) {
+                  if (index >= _items.length) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  return PropertyCard(property: _items[index]);
+                },
+                childCount: _items.length + (_loading ? 1 : 0),
+              ),
+            );
+          },
+        ),
+      );
     }
 
     return RefreshIndicator(
       onRefresh: () => _load(1),
-      child: _ResponsiveFeedList(
+      child: CustomScrollView(
         controller: _scroll,
-        padding: widget.padding,
-        // One more when a page is in flight, so the spinner has a cell to sit in
-        // rather than changing the grid's item count mid-layout.
-        itemCount: _items.length + (_loading ? 1 : 0),
-        itemBuilder: (BuildContext context, int index) {
-          if (index >= _items.length) {
-            return const Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          return PropertyCard(property: _items[index]);
-        },
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: <Widget>[
+          if (widget.header != null)
+            SliverToBoxAdapter(child: widget.header!),
+          bodySliver,
+          if (widget.footer != null && !hasError)
+            SliverToBoxAdapter(child: widget.footer!),
+        ],
       ),
-    );
-  }
-}
-
-/// The feed's list or grid, depending on how wide the window is.
-///
-/// One property card per row on a phone, and two or three on a tablet. A single
-/// 700dp-wide card on a tablet is the problem this solves: it is mostly image
-/// with a caption floating in the middle of a large empty row, and it forces the
-/// eye to travel the full width for every property.
-///
-/// The same widget and the same paging logic serve both, so there is no second
-/// implementation to keep in step.
-class _ResponsiveFeedList extends StatelessWidget {
-  const _ResponsiveFeedList({
-    required this.controller,
-    required this.padding,
-    required this.itemCount,
-    required this.itemBuilder,
-  });
-
-  final ScrollController controller;
-  final EdgeInsetsGeometry padding;
-  final int itemCount;
-  final Widget Function(BuildContext context, int index) itemBuilder;
-
-  @override
-  Widget build(BuildContext context) {
-    final int columns = Breakpoints.feedColumns(context);
-
-    if (columns <= 1) {
-      return ListView.separated(
-        controller: controller,
-        padding: padding,
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-        itemBuilder: itemBuilder,
-      );
-    }
-
-    const double cardHeight = ResponsiveCenter.propertyCardHeight;
-    return GridView.builder(
-      controller: controller,
-      padding: padding,
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: itemCount,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        mainAxisSpacing: AppSpacing.md,
-        crossAxisSpacing: AppSpacing.md,
-        mainAxisExtent: cardHeight,
-      ),
-      itemBuilder: (BuildContext context, int index) =>
-          SizedBox(height: cardHeight, child: itemBuilder(context, index)),
     );
   }
 }

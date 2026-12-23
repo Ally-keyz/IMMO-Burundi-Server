@@ -420,6 +420,74 @@ async function seedDemo(provinces: any[], communes: any[]) {
     { title: 'Terrain urbain à Makamba', fr: 'Terrain urbain à Makamba', propertyType: 'LAND', listingType: 'SALE', price: 60000000, surfaceArea: 550, bedrooms: 0, bathrooms: 0, provinceCode: 'MAK', communeIdx: 0, imgStart: 23 },
   ];
 
+  /* ── Generated dummy listings so every search filter, map pin, badge,
+        pagination page and property-detail feature has data to work with. ── */
+  const DUMMY_TYPES = [
+    'HOUSE', 'APARTMENT', 'VILLA', 'LAND', 'SHOP', 'OFFICE', 'WAREHOUSE',
+    'COMMERCIAL', 'INDUSTRIAL', 'FARM', 'HOTEL', 'GUEST_HOUSE', 'OTHER',
+  ] as const;
+  const DUMMY_LISTING_TYPES = ['SALE', 'RENT', 'LEASE', 'AUCTION', 'INVESTMENT'] as const;
+  const TYPE_LABELS: Record<string, string> = {
+    HOUSE: 'Maison', APARTMENT: 'Appartement', VILLA: 'Villa', LAND: 'Terrain',
+    SHOP: 'Boutique', OFFICE: 'Bureau', WAREHOUSE: 'Entrepôt', COMMERCIAL: 'Local commercial',
+    INDUSTRIAL: 'Site industriel', FARM: 'Ferme', HOTEL: 'Hôtel', GUEST_HOUSE: 'Maison d’hôtes',
+    OTHER: 'Bien immobilier',
+  };
+  const TYPE_IMG_START: Record<string, number> = {
+    HOUSE: 0, APARTMENT: 10, VILLA: 17, LAND: 22, SHOP: 26, OFFICE: 28, WAREHOUSE: 26,
+    COMMERCIAL: 26, INDUSTRIAL: 26, FARM: 5, HOTEL: 32, GUEST_HOUSE: 32, OTHER: 0,
+  };
+  const ADJECTIVES = ['Moderne', 'Spacieux', 'Calme', 'Lumineux', 'Rénové', 'Neuf', 'Familial', 'De standing', 'Avec vue', 'Centre-ville'];
+  const isCommercialType = (type: string) =>
+    ['SHOP', 'OFFICE', 'WAREHOUSE', 'COMMERCIAL', 'INDUSTRIAL', 'HOTEL', 'GUEST_HOUSE'].includes(type);
+
+  const EXTRA_PROPERTY_COUNT = 96;
+  for (let n = 0; n < EXTRA_PROPERTY_COUNT; n += 1) {
+    const province = PROVINCES[n % PROVINCES.length];
+    const propertyType = DUMMY_TYPES[n % DUMMY_TYPES.length];
+    const listingType = DUMMY_LISTING_TYPES[(n + Math.floor(n / DUMMY_TYPES.length)) % DUMMY_LISTING_TYPES.length];
+    const communeIdx = n % province.communes.length;
+    const communeName = province.communes[communeIdx];
+    const isRent = listingType === 'RENT' || listingType === 'LEASE';
+    const isLand = propertyType === 'LAND' || propertyType === 'FARM';
+    const isCommercial = isCommercialType(propertyType);
+    const adjective = ADJECTIVES[n % ADJECTIVES.length];
+    const label = TYPE_LABELS[propertyType] ?? 'Bien immobilier';
+    const suffix = listingType === 'AUCTION'
+      ? 'aux enchères'
+      : listingType === 'INVESTMENT'
+        ? 'pour investissement'
+        : isRent
+          ? 'à louer'
+          : 'à vendre';
+    const price = listingType === 'AUCTION'
+      ? 35000000 + (n % 12) * 5000000
+      : isRent
+        ? 300000 + (n % 14) * 150000
+        : 45000000 + (n % 24) * 35000000;
+    const surfaceArea = isLand ? 500 + (n % 10) * 300 : 60 + (n % 18) * 25;
+    const bedrooms = isLand || isCommercial ? 0 : 1 + (n % 6);
+    const bathrooms = isLand ? 0 : 1 + (n % 4);
+    propertySeeds.push({
+      title: `${label} ${adjective.toLowerCase()} ${suffix} à ${communeName}, ${province.name}`,
+      fr: `${label} ${adjective.toLowerCase()} ${suffix} à ${communeName}, ${province.name}`,
+      propertyType,
+      listingType,
+      price,
+      surfaceArea,
+      bedrooms,
+      bathrooms,
+      provinceCode: province.code,
+      communeIdx,
+      imgStart: TYPE_IMG_START[propertyType] ?? 0,
+      verified: n % 3 === 0,
+      partial: n % 7 === 0,
+      featured: n % 11 === 0,
+      promoted: n % 17 === 0,
+      precision: n % 5 === 0 ? 'EXACT' : n % 13 === 0 ? 'HIDDEN' : 'APPROXIMATE',
+    });
+  }
+
   const createdProperties: any[] = [];
   let resolvedIndex = 0;
   for (let i = 0; i < propertySeeds.length; i += 1) {
@@ -442,7 +510,8 @@ async function seedDemo(provinces: any[], communes: any[]) {
     }));
 
     const [baseLat, baseLon] = PROVINCE_COORDS[seed.provinceCode] ?? PROVINCE_COORDS.BJM;
-    const jitter = i % 5;
+    const latOffset = ((i % 7) - 3) * 0.008;
+    const lonOffset = (((Math.floor(i / 7)) % 7) - 3) * 0.008;
 
     let verificationStatus = 'NOT_VERIFIED';
     let verificationLevel: string | undefined;
@@ -477,10 +546,15 @@ async function seedDemo(provinces: any[], communes: any[]) {
       bathrooms: seed.bathrooms,
       provinceId: province._id,
       communeId: commune._id,
-      latitude: baseLat + jitter * 0.006,
-      longitude: baseLon + jitter * 0.006,
-      locationPrecision: 'APPROXIMATE',
+      latitude: baseLat + latOffset,
+      longitude: baseLon + lonOffset,
+      locationPrecision: seed.precision ?? 'APPROXIMATE',
       media,
+      stats: {
+        views: (i * 47) % 950 + 12,
+        favorites: (i * 13) % 80 + 2,
+        shares: (i * 7) % 25,
+      },
       badges: {
         featured: Boolean(seed.featured),
         isNew: daysAgo < 14,

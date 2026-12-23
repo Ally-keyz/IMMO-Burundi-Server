@@ -332,7 +332,7 @@ export default function MyPropertiesTab(): JSX.Element {
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="inline-flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-ui font-medium text-white transition-colors hover:bg-gray-800"
+          className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-ui font-medium text-ink transition-colors hover:bg-accent-strong"
         >
           <Plus className="h-5 w-5" aria-hidden="true" />
           {t('dashboard.addNew')}
@@ -574,7 +574,7 @@ export default function MyPropertiesTab(): JSX.Element {
                       aria-current={n === meta.page ? 'page' : undefined}
                       className={`h-8 min-w-8 rounded-lg px-2 text-[13px] font-medium transition-colors ${
                         n === meta.page
-                          ? 'bg-ink text-white'
+                          ? 'bg-accent text-ink'
                           : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
                       }`}
                     >

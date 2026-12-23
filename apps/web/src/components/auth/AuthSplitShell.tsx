@@ -22,8 +22,8 @@ export default function AuthSplitShell({ children, panel, wordmark = false }: Au
             </h1>
           ) : (
             <>
-              <img src="/assets/brand/logo-crop.png" alt="IMMO BURUNDI" className="h-10 w-14 md:h-7 desktop:h-10" />
-              <h1 className="ml-2 text-lg text-gray-900 font-bold  md:text-xl desktop:text-2xl mt-5">BURUNDI</h1>
+              <img src="/assets/brand/logo-crop.png" alt="IMMO BURUNDI" className="h-12 w-auto dark:hidden" />
+              <img src="/assets/brand/logo-crop-light.png" alt="IMMO BURUNDI" className="hidden h-12 w-auto dark:block" />
             </>
           )}
         </div>

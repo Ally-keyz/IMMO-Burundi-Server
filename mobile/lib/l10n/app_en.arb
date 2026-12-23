@@ -17,7 +17,7 @@
   "filterPriceRange": "Price range",
   "filterMinPrice": "Min price",
   "filterMaxPrice": "Max price",
-  "filterActiveCount": "'{'count, plural, =0'{'No filters'}' =1'{'1 filter'}' other'{'{count} filters'}''}'",
+  "filterActiveCount": "{count, plural, =0{No filters} =1{1 filter} other{{count} filters}}",
   "@filterActiveCount": {
     "placeholders": {
       "count": {
@@ -30,7 +30,7 @@
   "searchNoResultsHint": "Try removing a filter or searching for a different commune.",
   "searchRecent": "Recent searches",
   "searchClearHistory": "Clear",
-  "searchResultsCount": "'{'count, plural, =0'{'No results'}' =1'{'1 result'}' other'{'{count} results'}''}'",
+  "searchResultsCount": "{count, plural, =0{No results} =1{1 result} other{{count} results}}",
   "@searchResultsCount": {
     "placeholders": {
       "count": {
@@ -65,10 +65,8 @@
   "badgePromoted": "Promoted",
   "savedEmptyTitle": "Nothing saved yet",
   "savedEmptyBody": "Tap the heart on any property to keep it here.",
-"savedRequiresSignIn": "Sign in to save properties",
+  "savedRequiresSignIn": "Sign in to save properties",
   "savedUpdateFailed": "Could not update your saved properties",
-  "savedAdd": "Save this property",
-  "savedRemove": "Remove from saved",
   "propertyOverview": "Overview",
   "propertyFeatures": "Features",
   "propertyLocation": "Location",
@@ -311,6 +309,7 @@
   "searchAdvancedDesc": "Refine your search below — set a location, budget and bedrooms.",
   "searchPropertyAgent": "Search agents",
   "searchPerson": "Search people or properties",
+  "searchMapSearchPlaceholder": "Search a location on the map",
   "searchButton": "Search",
   "searchLocation": "Location",
   "searchPropertyType": "Property type",
@@ -355,25 +354,9 @@
   "propertyIsPromoted": "Promoted",
   "propertyViews": "views",
   "propertyFavorites": "favorites",
-"propertyBedrooms": "bed",
+  "propertyBedrooms": "bed",
   "propertyBathrooms": "bath",
   "propertySurface": "m²",
-  "propertyBedroomsShort": "{count} bedroom",
-  "@propertyBedroomsShort": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBedroomsShortPlural": "{count} bedrooms",
-  "@propertyBedroomsShortPlural": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBathroomsShort": "{count} bathroom",
-  "@propertyBathroomsShort": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBathroomsShortPlural": "{count} bathrooms",
-  "@propertyBathroomsShortPlural": {
-    "placeholders": { "count": { "type": "String" } }
-  },
   "propertyFloors": "floors",
   "propertyParking": "parking",
   "propertyYearBuilt": "Built",
@@ -740,6 +723,11 @@
   "dashboardCopyLink": "Copy link",
   "dashboardMarkDeal": "Mark deal agreed",
   "dashboardLinkCopied": "Link copied to clipboard",
+  "dashboardMarkPaid": "Mark as paid",
+  "dashboardPaid": "Paid",
+  "paidTitle": "Mark deal as paid?",
+  "paidDesc": "Confirm the payment was received. This records the payment and takes the property off the market.",
+  "paidConfirm": "Yes, mark paid",
   "dashboardNoInbox": "No requests yet",
   "dashboardNoInboxDesc": "Visit requests and buying inquiries for your properties will appear here.",
   "bookingStatusPENDING": "Pending",
@@ -756,7 +744,7 @@
   "enquiryStatusCLOSED": "Closed",
   "dealAgreed": "Agreed",
   "dealTitle": "Mark deal as agreed?",
-  "dealDesc": "This unlocks sending a payment link to the requester.",
+  "dealDesc": "This closes the deal and unlocks marking it as paid.",
   "dealConfirm": "Yes, mark agreed",
   "plinkStatusCREATED": "Link sent",
   "plinkStatusSENT": "Link sent",
@@ -938,43 +926,6 @@
   "applicationsBuyRequest": "Buy request",
   "applicationsRentApplication": "Rent application",
   "applicationsViewProperty": "View property",
-  "requestsTitle": "My requests",
-      "enquiriesTitle": "My enquiries",
-      "enquiriesEmpty": "No enquiries yet",
-      "enquiriesEmptyDesc": "Enquiries you send about a property will appear here.",
-      "applicationsTitle": "My applications",
-      "applicationsEmpty": "No applications yet",
-      "applicationsEmptyDesc": "Rental applications you send will appear here.",
-      "applyNotARental": "This property is not available for rent, so an application cannot be sent.",
-  "validationRequired": "This field is required",
-  "validationNumber": "Enter a whole number",
-  "commonError": "Something went wrong",
-  "applyFullName": "Full name",
-  "applyPhone": "Phone number",
-  "applyEmail": "Email",
-  "applyAddress": "Current address",
-  "applyOccupants": "People in total",
-  "applyChildren": "Children",
-  "applyOccupation": "Occupation",
-  "applyMoveInDate": "Move-in date",
-  "applyMoveInPick": "Choose a date",
-  "applyMoveInRequired": "Choose a move-in date",
-  "applyAdvanceAvailable": "I can pay the advance",
-  "applyAdvanceHint": "Most landlords ask for one or more months up front.",
-  "applyAdvanceYes": "Advance available",
-  "applyAdvanceNo": "No advance available",
-  "applyReviewNotes": "Agent''''s note",
-  "applyWithdraw": "Withdraw",
-  "applyWithdrawTitle": "Withdraw this application?",
-  "applyWithdrawBody": "The agent will no longer see it. You can apply again later.",
-  "applyWithdrawConfirm": "Withdraw",
-  "applyWithdrawn": "Application withdrawn",
-  "applyStatusSubmitted": "Submitted",
-  "applyStatusUnderReview": "Under review",
-  "applyStatusShortlisted": "Shortlisted",
-  "applyStatusAccepted": "Accepted",
-  "applyStatusRejected": "Not accepted",
-  "applyStatusWithdrawn": "Withdrawn",
   "emptyNoRecentViews": "No recent views",
   "emptyNoRecentViewsDesc": "Properties you view will appear here.",
   "homeTagline": "Find your next home in Burundi",
@@ -996,8 +947,8 @@
   "homeFeatured": "Featured properties",
   "homeRecent": "Recently added",
   "homeRecentDesc": "Fresh listings published in the last 30 days.",
-  "homeVerified": "Verified properties",
-  "homeVerifiedDesc": "Documents checked by our verification team.",
+  "homeAllProperties": "All properties",
+  "homeAllPropertiesDesc": "Explore every property available on IMMO BURUNDI.",
   "homePopularLocations": "Popular locations",
   "homePopularLocationsDesc": "Where property seekers look the most.",
   "homeHowItWorks": "How IMMO BURUNDI works",
@@ -1009,10 +960,13 @@
   "homeStep3Desc": "Book a visit directly from the listing.",
   "homeStep4Title": "Buy or rent",
   "homeStep4Desc": "Close securely with a trusted agent.",
-  "heroLine1": "FIND YOUR",
-  "heroLine2": "PERFECT HOME",
+  "heroLine1": "YOUR",
+  "heroLine2": "PERFECT HOUSE",
   "heroLine3": "TODAY",
   "heroWelcome": "Welcome to IMMO BURUNDI — start your search below.",
+  "heroSearchPlaceholder": "Search a house by location",
+  "heroForSale": "Property for Sale",
+  "heroForRent": "For Rent",
   "heroDesc": "We provide tailored real estate solutions, guiding you through every step with personalized experiences that meet your unique needs and aspirations.",
   "heroStatsListings": "Listings",
   "heroStatsProvinces": "Provinces",
@@ -1230,5 +1184,92 @@
   "legalVerificationTitle": "Verification Disclaimer",
   "legalCookiesTitle": "Cookie Policy",
   "legalUpdated": "Last updated",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "savedAdd": "Save this property",
+  "savedRemove": "Remove from saved",
+  "propertyBedroomsShort": "{count} bedroom",
+  "@propertyBedroomsShort": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBedroomsShortPlural": "{count} bedrooms",
+  "@propertyBedroomsShortPlural": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBathroomsShort": "{count} bathroom",
+  "@propertyBathroomsShort": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBathroomsShortPlural": "{count} bathrooms",
+  "@propertyBathroomsShortPlural": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "requestsTitle": "My requests",
+  "enquiriesTitle": "My enquiries",
+  "enquiriesEmpty": "No enquiries yet",
+  "enquiriesEmptyDesc": "Enquiries you send about a property will appear here.",
+  "applicationsTitle": "My applications",
+  "applicationsEmpty": "No applications yet",
+  "applicationsEmptyDesc": "Rental applications you send will appear here.",
+  "applyNotARental": "This property is not available for rent, so an application cannot be sent.",
+  "validationRequired": "This field is required",
+  "validationNumber": "Enter a whole number",
+  "commonError": "Something went wrong",
+  "applyFullName": "Full name",
+  "applyPhone": "Phone number",
+  "applyEmail": "Email",
+  "applyAddress": "Current address",
+  "applyOccupants": "People in total",
+  "applyChildren": "Children",
+  "applyOccupation": "Occupation",
+  "applyMoveInDate": "Move-in date",
+  "applyMoveInPick": "Choose a date",
+  "applyMoveInRequired": "Choose a move-in date",
+  "applyAdvanceAvailable": "I can pay the advance",
+  "applyAdvanceHint": "Most landlords ask for one or more months up front.",
+  "applyAdvanceYes": "Advance available",
+  "applyAdvanceNo": "No advance available",
+  "applyReviewNotes": "Agent''''s note",
+  "applyWithdraw": "Withdraw",
+  "applyWithdrawTitle": "Withdraw this application?",
+  "applyWithdrawBody": "The agent will no longer see it. You can apply again later.",
+  "applyWithdrawConfirm": "Withdraw",
+  "applyWithdrawn": "Application withdrawn",
+  "applyStatusSubmitted": "Submitted",
+  "applyStatusUnderReview": "Under review",
+  "applyStatusShortlisted": "Shortlisted",
+  "applyStatusAccepted": "Accepted",
+  "applyStatusRejected": "Not accepted",
+  "applyStatusWithdrawn": "Withdrawn",
+  "homeVerified": "Verified properties",
+  "homeVerifiedDesc": "Documents checked by our verification team.",
+  "authForgotPasswordTitle": "Forgot password?",
+  "authForgotPasswordUnavailable": "Password reset is not available in the app yet. Please contact support for help.",
+  "authContinueAsGuest": "Continue as guest",
+  "onboardingT1Title": "Find your next home",
+  "onboardingT1Subtitle": "Browse verified properties for sale and rent across Burundi.",
+  "onboardingT2Title": "Search by location",
+  "onboardingT2Subtitle": "Explore homes by province, commune and neighborhood.",
+  "onboardingT3Title": "Trusted listings",
+  "onboardingT3Subtitle": "Every listing shows its verification status and document checks.",
+  "onboardingT4Title": "Connect with agents",
+  "onboardingT4Subtitle": "Contact agents directly, book visits and enquire with confidence.",
+  "onboardingSkip": "Skip",
+  "onboardingGetStarted": "Get started",
+  "onboardingNext": "Next"
 }

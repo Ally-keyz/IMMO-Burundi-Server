@@ -2,23 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/responsive.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/msisdn.dart';
-import '../../../core/widgets/app_buttons.dart';
-import '../../../core/widgets/app_fields.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/auth_controller.dart';
 import '../data/auth_return_path.dart';
-import 'sign_in_screen.dart';
+import '../widgets/auth_widgets.dart';
 
-/// Create an account.
-///
-/// The API takes first name, last name, phone, email and password
-/// (`POST /auth/register`). Name is split on the first space so a single field
-/// still produces the two the API wants.
+/// Create an account, styled exactly like the Wizzo marketplace two-step
+/// sign-up wizard.
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key, this.from});
 
@@ -30,15 +22,18 @@ class SignUpScreen extends ConsumerStatefulWidget {
 }
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
-  final TextEditingController _name = TextEditingController();
+  final TextEditingController _firstName = TextEditingController();
+  final TextEditingController _lastName = TextEditingController();
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _confirm = TextEditingController();
 
+  int _step = 0;
   bool _busy = false;
   bool _agreed = false;
-  String? _nameError;
+  String? _firstNameError;
+  String? _lastNameError;
   String? _phoneError;
   String? _emailError;
   String? _passwordError;
@@ -47,7 +42,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   @override
   void dispose() {
-    _name.dispose();
+    _firstName.dispose();
+    _lastName.dispose();
     _phone.dispose();
     _email.dispose();
     _password.dispose();
@@ -55,19 +51,22 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     super.dispose();
   }
 
-  /// Minimum the API accepts; mirrored here so the user is not told "invalid"
-  /// by the server after typing a password the form could have flagged.
   static const int _minPassword = 8;
 
-  Future<void> _submit() async {
-    FocusScope.of(context).unfocus();
+  void _next() {
     final AppLocalizations l10n = AppLocalizations.of(context);
 
-    final String name = _name.text.trim();
+    final String firstName = _firstName.text.trim();
+    final String lastName = _lastName.text.trim();
     final String phoneText = _phone.text.trim();
     final String email = _email.text.trim();
 
-    final String? nameError = name.isEmpty ? l10n.authNameRequired : null;
+    final String? firstNameError = firstName.isEmpty
+        ? l10n.authNameRequired
+        : null;
+    final String? lastNameError = lastName.isEmpty
+        ? l10n.authNameRequired
+        : null;
     final String? phoneError = isValidBurundiMsisdn(phoneText)
         ? null
         : l10n.authPhoneRequired;
@@ -75,6 +74,27 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
         ? null
         : '${l10n.authEmail} ${l10n.commonRequired}';
+
+    setState(() {
+      _firstNameError = firstNameError;
+      _lastNameError = lastNameError;
+      _phoneError = phoneError;
+      _emailError = emailError;
+      _formError = null;
+    });
+    if (firstNameError != null ||
+        lastNameError != null ||
+        phoneError != null ||
+        emailError != null) {
+      return;
+    }
+    setState(() => _step = 1);
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    final AppLocalizations l10n = AppLocalizations.of(context);
+
     final String? passwordError = _password.text.length < _minPassword
         ? l10n.authPasswordPlaceholder
         : null;
@@ -83,35 +103,25 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         : null;
 
     setState(() {
-      _nameError = nameError;
-      _phoneError = phoneError;
-      _emailError = emailError;
       _passwordError = passwordError;
       _confirmError = confirmError;
       _formError = null;
     });
-    if (nameError != null ||
-        phoneError != null ||
-        emailError != null ||
-        passwordError != null ||
-        confirmError != null) {
-      return;
-    }
+    if (passwordError != null || confirmError != null) return;
     if (!_agreed) {
       setState(() => _formError = l10n.authTerms);
       return;
     }
 
-    final List<String> parts = name.split(RegExp(r'\s+'));
     setState(() => _busy = true);
     try {
       await ref
           .read(authControllerProvider.notifier)
           .register(
-            firstName: parts.first,
-            lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
-            phone: normalizeMsisdn(phoneText),
-            email: email,
+            firstName: _firstName.text.trim(),
+            lastName: _lastName.text.trim(),
+            phone: normalizeMsisdn(_phone.text.trim()),
+            email: _email.text.trim(),
             password: _password.text,
           );
       if (mounted) context.go(authReturnPath(widget.from) ?? '/home');
@@ -129,144 +139,221 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: ResponsiveScrollView(
-          children: <Widget>[
-            Text(l10n.authSignUpTitle, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.authSignUpSubtitle,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            AppTextField(
-              controller: _name,
-              label: l10n.authFullName,
-              hint: l10n.authNamePlaceholder,
-              prefixIcon: Icons.person_outline_rounded,
-              textInputAction: TextInputAction.next,
-              errorText: _nameError,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            PhoneField(
-              controller: _phone,
-              label: l10n.authPhone,
-              hint: l10n.authPhonePlaceholder,
-              errorText: _phoneError,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            EmailField(
-              controller: _email,
-              label: l10n.authEmail,
-              hint: l10n.authEmailPlaceholder,
-              errorText: _emailError,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            PasswordField(
-              controller: _password,
-              label: l10n.authPassword,
-              hint: l10n.authPasswordPlaceholder,
-              textInputAction: TextInputAction.next,
-              errorText: _passwordError,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            PasswordField(
-              controller: _confirm,
-              label: l10n.authConfirmPassword,
-              errorText: _confirmError,
-              onSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _TermsCheckbox(
-              value: _agreed,
-              l10n: l10n,
-              onChanged: (bool value) => setState(() => _agreed = value),
-            ),
-            if (_formError != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.lg),
-              AuthErrorBanner(message: _formError!),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            AppButton.primary(
-              label: l10n.authCreateAccount,
-              loading: _busy,
-              onPressed: _submit,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(l10n.authHasAccount, style: theme.textTheme.bodyMedium),
-                TextButton(
-                  onPressed: () => context.pop(),
-                  child: Text(l10n.authLogin),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TermsCheckbox extends StatelessWidget {
-  const _TermsCheckbox({
-    required this.value,
-    required this.l10n,
-    required this.onChanged,
-  });
-
-  final bool value;
-  final AppLocalizations l10n;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      behavior: HitTestBehavior.opaque,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          SizedBox(
-            height: 24,
-            width: 24,
-            child: Checkbox(
-              value: value,
-              onChanged: (bool? v) => onChanged(v ?? false),
-              activeColor: AppColors.brand,
-              shape: const RoundedRectangleBorder(borderRadius: AppRadii.brSm),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                style: theme.textTheme.bodySmall,
-                children: <InlineSpan>[
-                  TextSpan(text: '${l10n.authTermsPrefix} '),
-                  TextSpan(
-                    text: l10n.authTermsLink,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.brand,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    recognizer: null,
+    return Theme(
+      data: wizzoAuthTheme(context),
+      child: Scaffold(
+        body: SafeArea(
+          child: Stack(
+            children: <Widget>[
+              Center(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 24,
                   ),
-                  const TextSpan(text: '.'),
-                ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        const Center(child: ImmoAppMark(size: 40)),
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.authSignUpTitle,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.authSignUpSubtitle,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        if (_step == 0) ...<Widget>[
+                          WizzoAuthField(
+                            controller: _firstName,
+                            label: l10n.authFirstName,
+                            hint: l10n.authNamePlaceholder,
+                            prefixIcon: Icons.person_outline,
+                            textCapitalization: TextCapitalization.words,
+                            textInputAction: TextInputAction.next,
+                            error: _firstNameError,
+                          ),
+                          const SizedBox(height: 16),
+                          WizzoAuthField(
+                            controller: _lastName,
+                            label: l10n.authLastName,
+                            hint: l10n.authNamePlaceholder,
+                            prefixIcon: Icons.person_outline,
+                            textCapitalization: TextCapitalization.words,
+                            textInputAction: TextInputAction.next,
+                            error: _lastNameError,
+                          ),
+                          const SizedBox(height: 16),
+                          WizzoAuthField(
+                            controller: _phone,
+                            label: l10n.authPhone,
+                            hint: l10n.authPhonePlaceholder,
+                            prefixIcon: Icons.phone_outlined,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.next,
+                            formatter: const MsisdnFormatter(),
+                            error: _phoneError,
+                          ),
+                          const SizedBox(height: 16),
+                          WizzoAuthField(
+                            controller: _email,
+                            label: l10n.authEmail,
+                            hint: l10n.authEmailPlaceholder,
+                            prefixIcon: Icons.alternate_email,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            error: _emailError,
+                          ),
+                        ] else ...<Widget>[
+                          WizzoAuthField(
+                            controller: _password,
+                            label: l10n.authPassword,
+                            hint: l10n.authPasswordPlaceholder,
+                            prefixIcon: Icons.lock_outline,
+                            obscure: true,
+                            obscureToggle: true,
+                            textInputAction: TextInputAction.next,
+                            error: _passwordError,
+                          ),
+                          const SizedBox(height: 16),
+                          WizzoAuthField(
+                            controller: _confirm,
+                            label: l10n.authConfirmPassword,
+                            hint: l10n.authPasswordPlaceholder,
+                            prefixIcon: Icons.lock_outline,
+                            obscure: true,
+                            obscureToggle: true,
+                            textInputAction: TextInputAction.done,
+                            error: _confirmError,
+                            onSubmitted: (_) => _submit(),
+                          ),
+                          const SizedBox(height: 16),
+                          GestureDetector(
+                            onTap: () => setState(() => _agreed = !_agreed),
+                            behavior: HitTestBehavior.opaque,
+                            child: Row(
+                              children: <Widget>[
+                                SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: Checkbox(
+                                    value: _agreed,
+                                    onChanged: (bool? v) =>
+                                        setState(() => _agreed = v ?? false),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                      children: <InlineSpan>[
+                                        TextSpan(
+                                          text: '${l10n.authTermsPrefix} ',
+                                        ),
+                                        TextSpan(
+                                          text: l10n.authTermsLink,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: scheme.onSurface,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                        const TextSpan(text: '.'),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (_formError != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          WizzoAuthError(message: _formError!),
+                        ],
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          height: 52,
+                          child: FilledButton(
+                            onPressed: _busy
+                                ? null
+                                : (_step == 0 ? _next : _submit),
+                            child: _busy
+                                ? const AuthInlineLoader()
+                                : Text(
+                                    _step == 0
+                                        ? l10n.commonContinue
+                                        : l10n.navRegister,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        WizzoStepBars(count: 2, index: _step),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Text(
+                              l10n.authHasAccount,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => context.canPop()
+                                  ? context.pop()
+                                  : context.go('/auth/sign-in'),
+                              child: Text(l10n.authLogin),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 52,
+                          child: OutlinedButton(
+                            onPressed: () => context.go('/home'),
+                            child: Text(l10n.authContinueAsGuest),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                top: 16,
+                left: 8,
+                child: IconButton(
+                  onPressed: _step > 0
+                      ? () => setState(() => _step = 0)
+                      : () => context.canPop()
+                            ? context.pop()
+                            : context.go('/landing'),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

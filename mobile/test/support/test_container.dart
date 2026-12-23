@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:immoburundi/core/network/api_dio.dart';
 import 'package:immoburundi/core/network/dio_provider.dart';
 import 'package:immoburundi/core/network/interceptors/auth_interceptor.dart';
 import 'package:immoburundi/core/network/interceptors/envelope_interceptor.dart';
@@ -113,8 +114,8 @@ Dio appDio(
   Future<void> Function()? onSignOut,
   Future<RefreshOutcome> Function()? refresh,
 }) {
-  final Dio dio = Dio(
-    BaseOptions(
+  final Dio dio = ApiDio(
+    baseOptions: BaseOptions(
       baseUrl: 'https://api.test',
       headers: const <String, String>{'Accept': 'application/json'},
     ),

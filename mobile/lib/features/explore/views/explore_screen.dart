@@ -1,137 +1,412 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_spacing.dart';
-import '../../../core/models/agent.dart';
 import '../../../core/models/enums.dart';
 import '../../../core/models/paginated.dart';
 import '../../../core/models/property.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/endpoints/properties_api.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../l10n/enum_labels.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../property/widgets/property_card.dart';
 
-final verifiedExploreProvider = FutureProvider<List<PropertySummary>>(
-  (Ref ref) => ref.read(apiClientProvider).properties.verified(limit: 8),
-);
-
-final exploreAgentsProvider = FutureProvider<List<AgentSummary>>(
-  (Ref ref) => ref
-      .read(apiClientProvider)
-      .agents
-      .list(pageSize: 8, topOnly: true)
-      .then((Paginated<AgentSummary> page) => page.items),
-);
-
-/// Explore.
-///
-/// The site's category tiles in the same order, each leading to a filtered list
-/// rather than a separate page type — the app has one list screen
-/// ([PropertyFeed]) and the route only supplies the query.
-class ExploreScreen extends ConsumerWidget {
+/// Explore, styled after Wizzo's Browse screen: title + item count app bar,
+/// category chips, Sort/Filter controls, expandable price filter and the full
+/// two-column property grid.
+class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette p = AppPalette.of(context);
+  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
+}
 
-    final List<
-      ({String label, PropertyType type, ListingType listing, IconData icon})
-    >
-    tiles =
-        <
-          ({
-            String label,
-            PropertyType type,
-            ListingType listing,
-            IconData icon,
-          })
-        >[
-          (
-            label: l10n.navBuy,
-            type: PropertyType.apartment,
-            listing: ListingType.sale,
-            icon: Icons.home_work_outlined,
-          ),
-          (
-            label: l10n.navRent,
-            type: PropertyType.apartment,
-            listing: ListingType.rent,
-            icon: Icons.key_outlined,
-          ),
-          (
-            label: l10n.navLand,
-            type: PropertyType.land,
-            listing: ListingType.sale,
-            icon: Icons.landscape_outlined,
-          ),
-          (
-            label: l10n.navCommercial,
-            type: PropertyType.commercial,
-            listing: ListingType.sale,
-            icon: Icons.storefront_outlined,
-          ),
-        ];
+class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+  ListingType? _listing;
+  PropertyType? _type;
+  SortOption _sort = SortOption.newest;
+  bool _showFilters = false;
+  num? _minPrice;
+  num? _maxPrice;
+  int? _total;
+
+  final TextEditingController _minController = TextEditingController();
+  final TextEditingController _maxController = TextEditingController();
+
+  @override
+  void dispose() {
+    _minController.dispose();
+    _maxController.dispose();
+    super.dispose();
+  }
+
+  int get _filterKey =>
+      Object.hash(_listing, _type, _sort, _minPrice, _maxPrice);
+
+  void _setCategory({ListingType? listing, PropertyType? type}) {
+    setState(() {
+      _listing = listing;
+      _type = type;
+    });
+  }
+
+  void _applyPriceFilters() {
+    setState(() {
+      _minPrice = num.tryParse(_minController.text.trim());
+      _maxPrice = num.tryParse(_maxController.text.trim());
+    });
+  }
+
+  void _clearFilters() {
+    _minController.clear();
+    _maxController.clear();
+    setState(() {
+      _minPrice = null;
+      _maxPrice = null;
+      _listing = null;
+      _type = null;
+    });
+  }
+
+  void _pickSort() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              title: Text(
+                AppLocalizations.of(context).searchSortBy,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            for (final SortOption option in SortOption.values)
+              RadioListTile<SortOption>(
+                value: option,
+                groupValue: _sort,
+                activeColor: AppColors.accent,
+                title: Text(option.label(AppLocalizations.of(context))),
+                onChanged: (SortOption? value) {
+                  setState(() => _sort = value ?? SortOption.newest);
+                  Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.navExplore),
-        actions: <Widget>[
-          IconButton(
-            icon: const Icon(Icons.search_rounded),
-            tooltip: l10n.navSearch,
-            onPressed: () => context.push('/home/search'),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-        children: <Widget>[
-          Padding(
-            padding: AppSpacing.page,
-            child: Text(
-              l10n.homeSubtitle,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: p.textSecondary),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              l10n.navExplore,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
             ),
-          ),
-          GridView.count(
-            // Categories are square-ish tiles, so they can carry more columns
-            // than a property card before they become unreadably narrow.
-            crossAxisCount: Breakpoints.isTablet(context)
-                ? (Breakpoints.isDesktop(context) ? 4 : 3)
-                : 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: AppSpacing.page,
-            mainAxisSpacing: AppSpacing.md,
-            crossAxisSpacing: AppSpacing.md,
-            childAspectRatio: 1.15,
-            children: <Widget>[
-              for (final tile in tiles)
-                _CategoryTile(
-                  label: tile.label,
-                  icon: tile.icon,
-                  onTap: () => context.push(
-                    '/explore/category/${tile.listing.name}-${tile.type.name}',
+            Text(
+              _total == null
+                  ? l10n.homeAllProperties
+                  : l10n.searchResultsCount(_total!),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: p.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: <Widget>[
+          SizedBox(
+            height: 54,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+              children: <Widget>[
+                _CategoryChip(
+                  label: l10n.commonAll,
+                  selected: _listing == null && _type == null,
+                  onTap: () => _setCategory(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _CategoryChip(
+                    label: l10n.propertyForSale,
+                    selected: _listing == ListingType.sale && _type == null,
+                    onTap: () => _setCategory(listing: ListingType.sale),
                   ),
                 ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _CategoryChip(
+                    label: l10n.propertyForRent,
+                    selected: _listing == ListingType.rent && _type == null,
+                    onTap: () => _setCategory(listing: ListingType.rent),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _CategoryChip(
+                    label: l10n.tilesLand,
+                    selected: _type == PropertyType.land,
+                    onTap: () => _setCategory(type: PropertyType.land),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _CategoryChip(
+                    label: l10n.tilesCommercial,
+                    selected: _type == PropertyType.commercial,
+                    onTap: () => _setCategory(type: PropertyType.commercial),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _CategoryChip(
+                    label: l10n.tilesApartments,
+                    selected: _type == PropertyType.apartment,
+                    onTap: () => _setCategory(type: PropertyType.apartment),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _CategoryChip(
+                    label: l10n.tilesVillas,
+                    selected: _type == PropertyType.villa,
+                    onTap: () => _setCategory(type: PropertyType.villa),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _CategoryChip(
+                    label: l10n.tilesHouses,
+                    selected: _type == PropertyType.house,
+                    onTap: () => _setCategory(type: PropertyType.house),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const _SectionHeaderShelf(),
-          const _AgentGrid(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: <Widget>[
+                _SortChip(
+                  label: l10n.searchSortBy,
+                  icon: Icons.swap_vert,
+                  onTap: _pickSort,
+                ),
+                const SizedBox(width: 10),
+                _SortChip(
+                  label: l10n.filterTitle,
+                  icon: Icons.tune,
+                  onTap: () => setState(() => _showFilters = !_showFilters),
+                ),
+                const Spacer(),
+                Text(
+                  _sort.label(l10n),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: p.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_showFilters)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: p.border),
+                  color: p.field,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.filterPriceRange,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: TextField(
+                            controller: _minController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: l10n.filterMinPrice,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: Text('–'),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _maxController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: l10n.filterMaxPrice,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: <Widget>[
+                        TextButton(
+                          onPressed: _clearFilters,
+                          child: Text(l10n.filterClearAll),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.accent,
+                            foregroundColor: AppColors.onAccent,
+                          ),
+                          onPressed: _applyPriceFilters,
+                          child: Text(l10n.commonApply),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Expanded(
+            child: PropertyFeed(
+              key: ValueKey<int>(_filterKey),
+              emptyWidget: AppEmptyState(
+                icon: Icons.search_off_rounded,
+                title: l10n.searchNoResults,
+                actionLabel: l10n.filterClearAll,
+                onAction: _clearFilters,
+              ),
+              builder: (int page) async {
+                final Paginated<PropertySummary> result = await ref
+                    .read(apiClientProvider)
+                    .properties
+                    .list(
+                      PropertyQuery(
+                        listingType: _listing,
+                        propertyType: _type,
+                        sort: _sort,
+                        minPrice: _minPrice,
+                        maxPrice: _maxPrice,
+                        page: page,
+                      ),
+                    );
+                if (page == 1) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() => _total = result.meta.total);
+                  });
+                }
+                return result.items;
+              },
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppColors.tileNavy,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(
+            color: selected
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.22),
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            color: selected
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.85),
+            fontSize: 14,
+            height: 1.15,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SortChip extends StatelessWidget {
+  const _SortChip({
     required this.label,
     required this.icon,
     required this.onTap,
@@ -143,165 +418,30 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette p = AppPalette.of(context);
-    return Material(
-      color: p.field,
-      borderRadius: AppRadii.brLg,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.tileNavy,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon, size: 28, color: AppColors.brand),
-            const SizedBox(height: AppSpacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge,
+            Icon(icon, size: 16, color: Colors.white),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Verified listings, the one shelf worth repeating on Explore.
-class _SectionHeaderShelf extends ConsumerWidget {
-  const _SectionHeaderShelf();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<PropertySummary> items =
-        ref.watch(verifiedExploreProvider).valueOrNull ??
-        const <PropertySummary>[];
-    if (items.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.pageMargin,
-            AppSpacing.lg,
-            AppSpacing.pageMargin,
-            AppSpacing.md,
-          ),
-          child: Text(
-            l10n.navVerified,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        SizedBox(
-          height: 300,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: AppSpacing.page,
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-            itemBuilder: (_, int i) =>
-                PropertyCard(property: items[i], width: 260),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AgentGrid extends ConsumerWidget {
-  const _AgentGrid();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette p = AppPalette.of(context);
-    final List<AgentSummary> agents =
-        ref.watch(exploreAgentsProvider).valueOrNull ?? const <AgentSummary>[];
-    if (agents.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.pageMargin,
-            AppSpacing.lg,
-            AppSpacing.pageMargin,
-            AppSpacing.md,
-          ),
-          child: Text(
-            l10n.navAgents,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: AppSpacing.page,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            // Agent rows are wide and short; three of them fit across a tablet
-            // without the name and agency starting to collide.
-            crossAxisCount: Breakpoints.feedColumns(context),
-            mainAxisSpacing: AppSpacing.md,
-            crossAxisSpacing: AppSpacing.md,
-            childAspectRatio: 2.4,
-          ),
-          itemCount: agents.length,
-          itemBuilder: (BuildContext context, int i) {
-            final AgentSummary agent = agents[i];
-            return Material(
-              color: p.field,
-              borderRadius: AppRadii.brMd,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => context.push('/agent/${agent.id}'),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    children: <Widget>[
-                      AppImage(
-                        url: agent.photoUrl,
-                        height: 40,
-                        width: 40,
-                        borderRadius: AppRadii.brPill,
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              agent.displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                            Text(
-                              agent.agencyName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: p.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ],
     );
   }
 }

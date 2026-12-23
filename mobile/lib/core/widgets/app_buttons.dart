@@ -56,14 +56,20 @@ class AppButton extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
 
     final Color background = switch (variant) {
-      AppButtonVariant.primary => color ?? AppColors.brand,
+      AppButtonVariant.primary => color ?? AppColors.accent,
       AppButtonVariant.secondary => Colors.transparent,
       AppButtonVariant.text => Colors.transparent,
     };
     final Color foreground = switch (variant) {
-      AppButtonVariant.primary => Colors.white,
+      AppButtonVariant.primary =>
+        color == null
+            ? AppColors.onAccent
+            : ThemeData.estimateBrightnessForColor(background) ==
+                  Brightness.light
+            ? Colors.black
+            : Colors.white,
       AppButtonVariant.secondary => color ?? p.text,
-      AppButtonVariant.text => color ?? AppColors.brand,
+      AppButtonVariant.text => color ?? p.text,
     };
     final WidgetStateProperty<BorderSide?> side = switch (variant) {
       AppButtonVariant.primary => const WidgetStatePropertyAll<BorderSide?>(
@@ -234,6 +240,7 @@ class AppChip extends StatelessWidget {
     this.icon,
     this.count,
     this.selectedColor,
+    this.dark = false,
   });
 
   final String label;
@@ -242,20 +249,36 @@ class AppChip extends StatelessWidget {
   final IconData? icon;
   final int? count;
 
+  /// Keep the chip dark navy in every state, matching the home filter tiles.
+  final bool dark;
+
   /// Fill for the selected state.
   ///
-  /// Defaults to the brand colour. A mobile-money operator needs to be
-  /// recognised by its own colour, so the payment screen passes the operator's
-  /// brand instead of showing every option in the app's red.
+  /// Defaults to the near-black ink token, so a selected filter reads as a
+  /// black pill in light mode (and its inverse in dark mode). A mobile-money
+  /// operator needs to be recognised by its own colour, so the payment screen
+  /// passes the operator's brand instead.
   final Color? selectedColor;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette p = AppPalette.of(context);
-    final Color fill = selectedColor ?? AppColors.brand;
+    final Color fill = dark
+        ? AppColors.tileNavy
+        : selected
+        ? (selectedColor ?? AppColors.accent)
+        : p.field;
+    final Color foreground = dark
+        ? Colors.white
+        : selected
+        ? (selectedColor != null ? Colors.white : AppColors.onAccent)
+        : p.text;
+    final Color borderColor = dark
+        ? (selected ? Colors.white : Colors.white.withValues(alpha: 0.22))
+        : (selected ? fill : p.border);
     return Material(
-      color: selected ? fill : p.field,
-      borderRadius: AppRadii.brPill,
+      color: fill,
+      borderRadius: AppRadii.brSm,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap == null
@@ -266,28 +289,24 @@ class AppChip extends StatelessWidget {
               },
         child: Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
           ),
           decoration: BoxDecoration(
-            borderRadius: AppRadii.brPill,
-            border: Border.all(color: selected ? fill : p.border),
+            borderRadius: AppRadii.brSm,
+            border: Border.all(color: borderColor),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (icon != null) ...<Widget>[
-                Icon(
-                  icon,
-                  size: 16,
-                  color: selected ? Colors.white : p.textSecondary,
-                ),
+                Icon(icon, size: 16, color: foreground),
                 const SizedBox(width: AppSpacing.xs),
               ],
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: selected ? Colors.white : p.text,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: foreground,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
@@ -296,7 +315,7 @@ class AppChip extends StatelessWidget {
                 Text(
                   '$count',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: selected ? Colors.white70 : p.textTertiary,
+                    color: foreground.withValues(alpha: 0.7),
                   ),
                 ),
               ],
@@ -329,6 +348,7 @@ class AppBadge extends StatelessWidget {
     'danger': AppColors.danger,
     'brand': AppColors.brand,
     'accent': AppColors.accentStrong,
+    'orange': AppColors.orange,
     'neutral': AppColors.lightText2,
   };
 

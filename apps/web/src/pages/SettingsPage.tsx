@@ -551,7 +551,7 @@ export default function SettingsPage(): JSX.Element {
                             aria-pressed={theme === value}
                             className={`flex flex-1 items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
                               theme === value
-                                ? 'border-gray-900 bg-ink text-white dark:border-gray-200'
+                                ? 'border-accent-strong bg-accent text-ink dark:border-accent'
                                 : 'border-gray-200 bg-surface text-gray-600 hover:bg-gray-50'
                             }`}
                           >

@@ -6,18 +6,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/config/app_config.dart';
 import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_spacing.dart';
 import '../../../core/models/agent.dart';
 import '../../../core/models/enums.dart';
 import '../../../core/models/property.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_image.dart';
-import '../../../l10n/enum_labels.dart';
+import '../../../core/widgets/property_map.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/data/auth_controller.dart';
-import '../../auth/data/auth_state.dart';
 import '../../saved/data/saved_controller.dart';
 import '../../settings/data/preferences_controller.dart';
 import '../widgets/property_actions.dart';
@@ -35,556 +32,711 @@ relatedPropertiesProvider =
           ref.read(apiClientProvider).properties.related(id),
     );
 
-/// Property detail.
-///
-/// The website's Q&A box is deliberately absent: it has no backend, so answers
-/// only lived in the reader's browser tab and vanished on refresh.
-class PropertyDetailScreen extends ConsumerWidget {
+/// Property detail laid out after Wizzo Market's ProductDetailScreen:
+/// full-bleed image carousel, floating round back/share buttons, badge row,
+/// accent price, seller card, feature/location blocks, segmented info tabs,
+/// related rail and a pinned full-width primary action bar.
+class PropertyDetailScreen extends ConsumerStatefulWidget {
   const PropertyDetailScreen({required this.id, super.key});
 
   final String id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<PropertyDetail> value = ref.watch(
-      propertyDetailProvider(id),
-    );
-
-    return value.when(
-      loading: () => const Scaffold(body: _DetailSkeleton()),
-      error: (Object error, _) => Scaffold(
-        appBar: AppBar(),
-        body: AppErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(propertyDetailProvider(id)),
-        ),
-      ),
-      data: (PropertyDetail property) => _ActionScope(
-        id: id,
-        // The API rejects an application for a non-rental listing with
-        // NOT_A_RENTAL, so the button that sends one is only offered where the
-        // server would accept it.
-        isRental: property.listingType.isRental,
-        child: _Content(property: property),
-      ),
-    );
-  }
+  ConsumerState<PropertyDetailScreen> createState() =>
+      _PropertyDetailScreenState();
 }
 
-class _Content extends ConsumerWidget {
-  const _Content({required this.property});
-
-  final PropertyDetail property;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-
-    return Stack(
-      children: <Widget>[
-        CustomScrollView(
-          slivers: <Widget>[
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 280,
-              backgroundColor: AppPalette.of(context).surface,
-              actions: const <Widget>[
-                _ShareAction(),
-                _SaveAction(),
-                _SavePad(),
-              ],
-              flexibleSpace: FlexibleSpaceBar(
-                background: _Gallery(
-                  property: property,
-                  heroTag: 'property.${property.id}',
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pageMargin,
-                AppSpacing.lg,
-                AppSpacing.pageMargin,
-                0,
-              ),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate(<Widget>[
-                  _Headline(property: property),
-                  const SizedBox(height: AppSpacing.lg),
-                  _ActionRow(property: property),
-                  const SizedBox(height: AppSpacing.xl),
-                  _SectionTitle(l10n.propertyFeatures),
-                  _Features(features: property.features),
-                  const SizedBox(height: AppSpacing.xl),
-                  _SectionTitle(l10n.propertyOverview),
-                  _Description(property: property),
-                  const SizedBox(height: AppSpacing.xl),
-                  _SectionTitle(l10n.propertyLocation),
-                  _Location(location: property.location),
-                  if (property.agent != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xl),
-                    _SectionTitle(l10n.propertyAgent),
-                    _AgentCard(agent: property.agent!),
-                  ],
-                  // Clears the pinned action bar.
-                  const SizedBox(height: AppSpacing.huge + AppSpacing.xxxl),
-                ]),
-              ),
-            ),
-            const _RelatedShelf(),
-          ],
-        ),
-        const _BottomBar(),
-      ],
-    );
-  }
-}
-
-class _ShareAction extends ConsumerWidget {
-  const _ShareAction();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final String id = _ActionScope.of(context);
-    final PropertyDetail property = id.isEmpty
-        ? const PropertyDetail(id: '')
-        : ref.watch(propertyDetailProvider(id)).valueOrNull ??
-              const PropertyDetail(id: '');
-
-    return AppIconButton(
-      icon: Icons.ios_share_rounded,
-      tooltip: l10n.propertyShare,
-      onPressed: property.id.isEmpty
-          ? null
-          : () {
-              // The platform sheet, like the website's share button: a plain
-              // link rather than a preview card the app would have to keep in
-              // sync with the listing.
-              Share.share(
-                '${property.title}\n${AppConfig.siteUrl}/property/${property.id}',
-                subject: l10n.propertyShareTitle,
-              );
-            },
-    );
-  }
-}
-
-class _SaveAction extends ConsumerWidget {
-  const _SaveAction();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final String id = _ActionScope.of(context);
-    final bool saved = ref.watch(
-      savedProvider.select((SavedState s) => s.contains(id)),
-    );
-
-    return AppIconButton(
-      icon: saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-      foreground: saved ? AppColors.danger : null,
-      tooltip: saved ? l10n.propertySaved : l10n.propertySave,
-      onPressed: () => _toggle(context, ref, id),
-    );
-  }
-
-  Future<void> _toggle(BuildContext context, WidgetRef ref, String id) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    if (id.isEmpty) return;
-
-    final bool ok = await ref.read(savedProvider.notifier).toggle(id);
-    if (!context.mounted || ok) return;
-    AppSnack.show(context, l10n.savedUpdateFailed, isError: true);
-  }
-}
-
-class _SavePad extends StatelessWidget {
-  const _SavePad();
-
-  @override
-  Widget build(BuildContext context) =>
-      const SizedBox(width: AppSpacing.pageMargin);
-}
-
-class _Gallery extends StatefulWidget {
-  const _Gallery({required this.property, required this.heroTag});
-
-  final PropertyDetail property;
-  final String heroTag;
-
-  @override
-  State<_Gallery> createState() => _GalleryState();
-}
-
-class _GalleryState extends State<_Gallery> {
-  final PageController _controller = PageController();
-  int _index = 0;
+class _PropertyDetailScreenState
+    extends ConsumerState<PropertyDetailScreen> {
+  final PageController _pageController = PageController();
+  int _imageIndex = 0;
+  bool _showQuestions = false;
+  final List<({String author, String text})> _comments =
+      <({String author, String text})>[];
+  final TextEditingController _questionController = TextEditingController();
 
   @override
   void dispose() {
-    _controller.dispose();
+    _pageController.dispose();
+    _questionController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // VIDEO entries are dropped by PropertySummary.images: images only.
-    final List<MediaItem> images = widget.property.images;
+    final AsyncValue<PropertyDetail> value = ref.watch(
+      propertyDetailProvider(widget.id),
+    );
+    return Scaffold(
+      body: value.when(
+        loading: () => const _DetailSkeleton(),
+        error: (Object error, _) => AppErrorState(
+          error: error,
+          onRetry: () => ref.invalidate(propertyDetailProvider(widget.id)),
+        ),
+        data: (PropertyDetail property) => _buildProperty(context, property),
+      ),
+    );
+  }
 
-    if (images.isEmpty) {
-      return AppImage(
-        url: widget.property.coverUrl,
-        width: double.infinity,
-        height: 280,
-        borderRadius: BorderRadius.zero,
-      );
+  Widget _buildProperty(BuildContext context, PropertyDetail property) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final List<MediaItem> images = property.images;
+    if (_imageIndex >= images.length && images.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _imageIndex < images.length) return;
+        setState(() => _imageIndex = 0);
+        if (_pageController.hasClients) _pageController.jumpToPage(0);
+      });
     }
 
     return Stack(
-      fit: StackFit.expand,
       children: <Widget>[
-        PageView.builder(
-          controller: _controller,
-          itemCount: images.length,
-          onPageChanged: (int i) => setState(() => _index = i),
-          itemBuilder: (BuildContext context, int i) => AppImage(
-            url: images[i].url,
-            width: double.infinity,
-            height: 280,
-            borderRadius: BorderRadius.zero,
-            heroTag: i == 0 ? widget.heroTag : null,
-          ),
-        ),
-        if (images.length > 1)
-          Positioned(
-            bottom: AppSpacing.md,
-            left: 0,
-            right: 0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                for (int i = 0; i < images.length; i++)
-                  Container(
-                    width: i == _index ? 18 : 6,
-                    height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: i == _index ? Colors.white : Colors.white54,
-                      borderRadius: BorderRadius.circular(3),
+        ListView(
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            _imageCarousel(property, images),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const SizedBox(height: 16),
+                  _badgeRow(context, property),
+                  const SizedBox(height: 12),
+                  _priceRow(context, property),
+                  const SizedBox(height: 8),
+                  Text(
+                    property.localizedTitle(l10n.localeName),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.3,
                     ),
                   ),
-              ],
+                  const SizedBox(height: 6),
+                  _metaRow(context, property),
+                  const SizedBox(height: 20),
+                  if (property.agent != null) _agentCard(context, property.agent!),
+                  const SizedBox(height: 20),
+                  _featuresBlock(context, property),
+                  const SizedBox(height: 20),
+                  _contactRow(context, property),
+                  const SizedBox(height: 20),
+                  _locationBlock(context, property),
+                  const SizedBox(height: 24),
+                  _infoTabs(context, property),
+                  const SizedBox(height: 24),
+                  Text(
+                    l10n.propertySimilar,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _relatedSection(property.id),
+                  const SizedBox(height: 90),
+                ],
+              ),
+            ),
+          ],
+        ),
+        _floatingBar(context, property),
+        _bottomBar(context, property),
+      ],
+    );
+  }
+
+  Widget _imageCarousel(PropertyDetail property, List<MediaItem> images) {
+    return AspectRatio(
+      aspectRatio: 4 / 3,
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          if (images.isEmpty)
+            AppImage(url: property.coverUrl, fit: BoxFit.cover)
+          else
+            PageView.builder(
+              controller: _pageController,
+              itemCount: images.length,
+              onPageChanged: (int i) => setState(() => _imageIndex = i),
+              itemBuilder: (BuildContext context, int i) => AppImage(
+                url: images[i].url,
+                fit: BoxFit.cover,
+              ),
+            ),
+          if (images.length > 1)
+            Positioned(
+              bottom: 12,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List<Widget>.generate(images.length, (int i) {
+                  final bool active = i == _imageIndex;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: active ? 18 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: active ? AppColors.accent : Colors.white70,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  );
+                }),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badgeRow(BuildContext context, PropertyDetail property) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    final bool saved = ref.watch(
+      savedProvider.select((SavedState s) => s.contains(property.id)),
+    );
+    return Row(
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: p.field,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            property.listingType.isRental
+                ? l10n.propertyForRent.toUpperCase()
+                : l10n.propertyForSale.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
             ),
           ),
-        Positioned(
-          right: AppSpacing.pageMargin,
-          bottom: AppSpacing.md,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: 4,
-            ),
+        ),
+        const SizedBox(width: 8),
+        if (property.verification.status.isVerified)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.55),
-              borderRadius: AppRadii.brPill,
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
-              '${_index + 1}/${images.length}',
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: Colors.white),
+              l10n.verificationVerified.toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.onAccent,
+              ),
             ),
           ),
+        const Spacer(),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: () => _toggleFavorite(context, property, saved),
+          icon: Icon(
+            saved ? Icons.favorite : Icons.favorite_border,
+            color: saved ? const Color(0xFFEF4444) : null,
+          ),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: () => _share(context, property),
+          icon: const Icon(Icons.share_outlined),
         ),
       ],
     );
   }
-}
 
-class _Headline extends ConsumerWidget {
-  const _Headline({required this.property});
-
-  final PropertyDetail property;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget _priceRow(BuildContext context, PropertyDetail property) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette p = AppPalette.of(context);
-    final Formatters f = Formatters(l10n.localeName);
-    final AppCurrency currency = ref.watch(
-      preferencesProvider.select((PreferencesState s) => s.currency),
-    );
+    final PreferencesState prefs = ref.watch(preferencesProvider);
     final double rate =
         ref.watch(exchangeRateProvider).valueOrNull?.usdToBif ??
         AppConfig.fallbackUsdToBif;
+    final String price = Formatters(l10n.localeName).price(
+      property.price.amount,
+      property.price.currency,
+      prefs.currency,
+      rate,
+    );
+    return Text(
+      price,
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+        color: AppColors.accent,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _metaRow(BuildContext context, PropertyDetail property) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AppPalette p = AppPalette.of(context);
+    final ThemeData theme = Theme.of(context);
+    final TextStyle? style = theme.textTheme.bodySmall?.copyWith(
+      color: p.textSecondary,
+    );
+    return Wrap(
+      spacing: 10,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
+        Text('${property.stats.views} ${l10n.propertyViews}', style: style),
+        Text('${property.stats.favorites} ${l10n.propertyFavorites}', style: style),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            const Icon(
+              Icons.location_on,
+              size: 13,
+              color: AppColors.brand,
+            ),
+            const SizedBox(width: 2),
+            Text(
+              property.location.formatted,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.brand,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _agentCard(BuildContext context, AgentSummary agent) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: p.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => context.push('/agent/${agent.id}'),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: p.field,
+                shape: BoxShape.circle,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: agent.photoUrl != null
+                  ? AppImage(url: agent.photoUrl, fit: BoxFit.cover)
+                  : Icon(Icons.person, color: p.textSecondary),
+            ),
+            const SizedBox(width: 12),
             Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          agent.displayName,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (agent.topAgent) ...<Widget>[
+                        const SizedBox(width: 5),
+                        const Icon(
+                          Icons.verified,
+                          size: 14,
+                          color: AppColors.brand,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    agent.agencyName.isNotEmpty
+                        ? agent.agencyName
+                        : l10n.propertyAgent,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.textSecondary,
+                    ),
+                  ),
+                  if (agent.rating != null) ...<Widget>[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: <Widget>[
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 13,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          agent.rating!.toStringAsFixed(1),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.accent,
+                borderRadius: BorderRadius.circular(99),
+              ),
               child: Text(
-                f.price(
-                  property.price.amount,
-                  property.price.currency,
-                  currency,
-                  rate,
-                ),
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                l10n.propertyContactAgent,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.onAccent,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            AppBadge.semantic('brand', label: property.listingType.label(l10n)),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
+      ),
+    );
+  }
+
+  Widget _featuresBlock(BuildContext context, PropertyDetail property) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    final Formatters f = Formatters(l10n.localeName);
+    final List<({IconData icon, String label, String value})> items =
+        <({IconData icon, String label, String value})>[
+          if (property.features.bedrooms != null)
+            (
+              icon: Icons.bed_outlined,
+              label: l10n.propertyBedrooms,
+              value: f.count(property.features.bedrooms!),
+            ),
+          if (property.features.bathrooms != null)
+            (
+              icon: Icons.bathtub_outlined,
+              label: l10n.propertyBathrooms,
+              value: f.count(property.features.bathrooms!),
+            ),
+          if (property.features.surfaceArea != null)
+            (
+              icon: Icons.square_foot_rounded,
+              label: l10n.propertySurface,
+              value: f.surface(property.features.surfaceArea),
+            ),
+          if (property.features.floors != null)
+            (
+              icon: Icons.stairs_outlined,
+              label: l10n.propertyFloors,
+              value: f.count(property.features.floors!),
+            ),
+          if (property.features.parkingSpaces != null)
+            (
+              icon: Icons.local_parking_rounded,
+              label: l10n.propertyParking,
+              value: f.count(property.features.parkingSpaces!),
+            ),
+          if (property.features.yearBuilt != null)
+            (
+              icon: Icons.calendar_today_outlined,
+              label: l10n.propertyYearBuilt,
+              value: f.count(property.features.yearBuilt!),
+            ),
+        ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
         Text(
-          property.localizedTitle(l10n.localeName),
-          style: Theme.of(context).textTheme.titleLarge,
+          l10n.propertyFeatures,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          property.propertyType.label(l10n),
-          style: Theme.of(
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final item in items)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: p.field,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(item.icon, size: 16, color: AppColors.brand),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${item.value} ${item.label}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _contactRow(BuildContext context, PropertyDetail property) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AgentSummary? agent = property.agent;
+    final String? phone = agent?.phone;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          if (phone != null) ...<Widget>[
+            _pillAction(
+              context,
+              Icons.phone_outlined,
+              l10n.propertyCall,
+              () => launchUrl(Uri(scheme: 'tel', path: phone)),
+            ),
+            const SizedBox(width: 8),
+            _pillAction(
+              context,
+              Icons.chat_bubble_outline_rounded,
+              l10n.propertyWhatsapp,
+              () {
+                final String bare = phone.replaceAll(RegExp(r'[^\d]'), '');
+                final String number = bare.startsWith('257')
+                    ? bare.substring(3)
+                    : bare;
+                launchUrl(
+                  Uri(scheme: 'https', host: 'wa.me', path: number),
+                  mode: LaunchMode.externalApplication,
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
+          _pillAction(
             context,
-          ).textTheme.bodyMedium?.copyWith(color: p.textSecondary),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+            Icons.calendar_month_outlined,
+            l10n.propertyBookVisit,
+            () async {
+              final String? reference = await showVisitSheet(
+                context,
+                property,
+              );
+              if (reference != null && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(reference)),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pillAction(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) {
+    final AppPalette p = AppPalette.of(context);
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: p.text,
+        side: BorderSide(color: p.border),
+        minimumSize: const Size(0, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: const StadiumBorder(),
+      ),
+      onPressed: onTap,
+      icon: Icon(icon, size: 16),
+      label: Text(label),
+    );
+  }
+
+  Widget _locationBlock(BuildContext context, PropertyDetail property) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    final PropertyLocation loc = property.location;
+    final bool hasCoords =
+        loc.hasCoordinates && loc.latitude != null && loc.longitude != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
         Row(
           children: <Widget>[
-            Icon(Icons.place_outlined, size: 16, color: p.textSecondary),
-            const SizedBox(width: AppSpacing.xs),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: p.field,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.location_on_outlined, color: AppColors.brand),
+            ),
+            const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                property.location.formatted,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: p.textSecondary),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.propertyLocation,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [loc.address, loc.formatted]
+                        .whereType<String>()
+                        .where((String s) => s.isNotEmpty)
+                        .join(' • '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            if (property.badges.isNew)
-              AppBadge.semantic('brand', label: l10n.badgeNew),
-            if (property.verification.status.isVerified)
-              AppBadge.semantic(
-                'verified',
-                label: property.verification.status.label(l10n),
-                icon: Icons.verified_rounded,
-              ),
-            if (property.features.isNegotiable == true)
-              AppBadge.semantic('partial', label: l10n.propertyNegotiable),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Call, WhatsApp and book a visit — the only agent actions the product allows.
-class _ActionRow extends ConsumerWidget {
-  const _ActionRow({required this.property});
-
-  final PropertyDetail property;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AgentSummary? agent = property.agent;
-    final String? phone = agent?.phone;
-
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: _Action(
-            icon: Icons.phone_outlined,
-            label: AppLocalizations.of(context).propertyCall,
-            onTap: phone == null
-                ? null
-                : () => launchUrl(Uri(scheme: 'tel', path: phone)),
+        if (hasCoords) ...<Widget>[
+          const SizedBox(height: 12),
+          PropertyLocationMap(
+            latitude: loc.latitude!,
+            longitude: loc.longitude!,
+            exact: loc.locationPrecision == LocationPrecision.exact,
           ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: _Action(
-            icon: Icons.chat_bubble_outline_rounded,
-            label: AppLocalizations.of(context).propertyWhatsapp,
-            onTap: phone == null ? null : () => _whatsapp(context, phone),
+        ] else ...<Widget>[
+          const SizedBox(height: 10),
+          Text(
+            l10n.propertyCoordinatesHidden,
+            style: theme.textTheme.bodySmall?.copyWith(color: p.textTertiary),
           ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: _Action(
-            icon: Icons.calendar_month_outlined,
-            label: AppLocalizations.of(context).propertyBookVisit,
-            onTap: () => _visit(context, ref),
-          ),
-        ),
+        ],
       ],
     );
   }
 
-  Future<void> _whatsapp(BuildContext context, String phone) async {
-    // wa.me wants the bare number with no +, so the Burundi code is dropped.
-    final String bare = phone.replaceAll(RegExp(r'[^\d]'), '');
-    final String number = bare.startsWith('257') ? bare.substring(3) : bare;
-    await launchUrl(
-      Uri(scheme: 'https', host: 'wa.me', path: number),
-      mode: LaunchMode.externalApplication,
-    );
-  }
-
-  Future<void> _visit(BuildContext context, WidgetRef ref) async {
+  Widget _infoTabs(BuildContext context, PropertyDetail property) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? reference = await showVisitSheet(context, property);
-    if (reference == null || !context.mounted) return;
-    AppSnack.show(context, '${l10n.bookingSuccess} · $reference');
-  }
-}
-
-class _Action extends StatelessWidget {
-  const _Action({required this.icon, required this.label, this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
     final AppPalette p = AppPalette.of(context);
-    final Color tint = onTap == null ? p.textTertiary : AppColors.brand;
-
-    return Material(
-      color: p.field,
-      borderRadius: AppRadii.brMd,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: Column(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: p.field,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
             children: <Widget>[
-              Icon(icon, size: 20, color: tint),
-              const SizedBox(height: AppSpacing.xs),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: p.text),
-                ),
+              _tabButton(
+                context,
+                label: l10n.propertyOverview,
+                active: !_showQuestions,
+                onTap: () => setState(() => _showQuestions = false),
+              ),
+              _tabButton(
+                context,
+                label:
+                    '${l10n.propertyQuestions} (${_comments.length})',
+                active: _showQuestions,
+                onTap: () => setState(() => _showQuestions = true),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (_showQuestions)
+          _questionsBody(context)
+        else
+          _overviewBody(context, property),
+      ],
+    );
+  }
+
+  Widget _tabButton(
+    BuildContext context, {
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? p.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              color: active ? p.text : p.textSecondary,
+            ),
           ),
         ),
       ),
     );
   }
-}
 
-class _Features extends StatelessWidget {
-  const _Features({required this.features});
-
-  final PropertyFeatures features;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _overviewBody(BuildContext context, PropertyDetail property) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     final AppPalette p = AppPalette.of(context);
-    final Formatters f = Formatters(l10n.localeName);
-
-    final List<({IconData icon, String label})> rows =
-        <({IconData icon, String label})>[
-          if (features.bedrooms != null)
-            (icon: Icons.bed_outlined, label: f.count(features.bedrooms!)),
-          if (features.bathrooms != null)
-            (icon: Icons.bathtub_outlined, label: f.count(features.bathrooms!)),
-          if (features.rooms != null)
-            (icon: Icons.chair_outlined, label: f.count(features.rooms!)),
-          if (features.surfaceArea != null)
-            (
-              icon: Icons.square_foot_rounded,
-              label: f.surface(features.surfaceArea),
-            ),
-          if (features.floors != null)
-            (icon: Icons.stairs_outlined, label: f.count(features.floors!)),
-          if (features.parkingSpaces != null)
-            (
-              icon: Icons.local_parking_rounded,
-              label: f.count(features.parkingSpaces!),
-            ),
-          if (features.yearBuilt != null)
-            (
-              icon: Icons.calendar_today_outlined,
-              label: f.count(features.yearBuilt!),
-            ),
-        ];
-
-    if (rows.isEmpty) {
-      return Text(
-        '-',
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(color: p.textSecondary),
-      );
-    }
-
-    return Wrap(
-      spacing: AppSpacing.lg,
-      runSpacing: AppSpacing.md,
-      children: <Widget>[
-        for (final ({IconData icon, String label}) row in rows)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(row.icon, size: 16, color: p.textSecondary),
-              const SizedBox(width: AppSpacing.xs),
-              Text(row.label, style: Theme.of(context).textTheme.bodyMedium),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-class _Description extends StatelessWidget {
-  const _Description({required this.property});
-
-  final PropertyDetail property;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
+          l10n.propertyAboutThis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
           property.description.trim().isEmpty
               ? l10n.propertyDescriptionEmpty
               : property.description,
-          style: Theme.of(context).textTheme.bodyMedium,
+          style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
         ),
         if (property.verification.status.isVerified) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 14),
           Container(
-            padding: AppSpacing.card,
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.verified.withValues(alpha: 0.08),
-              borderRadius: AppRadii.brMd,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,12 +746,14 @@ class _Description extends StatelessWidget {
                   size: 18,
                   color: AppColors.verified,
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     property.verificationDisclaimer ??
                         l10n.propertyVerificationNote,
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -609,320 +763,327 @@ class _Description extends StatelessWidget {
       ],
     );
   }
-}
 
-class _Location extends StatelessWidget {
-  const _Location({required this.location});
-
-  final PropertyLocation location;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _questionsBody(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     final AppPalette p = AppPalette.of(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Icon(Icons.place_outlined, size: 18, color: p.textSecondary),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                location.formatted,
-                style: Theme.of(context).textTheme.bodyLarge,
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: p.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                l10n.propertyAsk,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _questionController,
+                maxLines: 3,
+                minLines: 2,
+                decoration: InputDecoration(
+                  hintText: l10n.propertyAskPlaceholder,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.onAccent,
+                  ),
+                  onPressed: () {
+                    final String text = _questionController.text.trim();
+                    if (text.isEmpty) return;
+                    setState(() {
+                      _comments.insert(
+                        0,
+                        (author: l10n.commonYou, text: text),
+                      );
+                      _questionController.clear();
+                    });
+                  },
+                  child: Text(l10n.commonSubmit),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (_comments.isEmpty)
+          Text(
+            l10n.propertyNoQuestionsYet,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: p.textSecondary,
+            ),
+          )
+        else
+          for (final comment in _comments)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: p.field,
+                    child: Text(
+                      comment.author.isEmpty
+                          ? '?'
+                          : comment.author.substring(0, 1).toUpperCase(),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          comment.author,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          comment.text,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        if (location.address != null &&
-            location.address!.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            location.address!,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: p.textSecondary),
-          ),
-        ],
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          location.hasCoordinates
-              ? l10n.propertyCoordinates(
-                  '${location.latitude}, ${location.longitude}',
-                )
-              : l10n.propertyCoordinatesHidden,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: p.textTertiary),
-        ),
       ],
     );
   }
-}
 
-class _AgentCard extends StatelessWidget {
-  const _AgentCard({required this.agent});
-
-  final AgentSummary agent;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette p = AppPalette.of(context);
-
-    return Material(
-      color: p.field,
-      borderRadius: AppRadii.brMd,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('/agent/${agent.id}'),
-        child: Padding(
-          padding: AppSpacing.card,
-          child: Row(
-            children: <Widget>[
-              AppImage(
-                url: agent.photoUrl,
-                height: 48,
-                width: 48,
-                borderRadius: AppRadii.brPill,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            agent.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ),
-                        if (agent.topAgent) ...<Widget>[
-                          const SizedBox(width: AppSpacing.xs),
-                          const Icon(
-                            Icons.verified_rounded,
-                            size: 14,
-                            color: AppColors.brand,
-                          ),
-                        ],
-                      ],
-                    ),
-                    Text(
-                      agent.agencyName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
-                    ),
-                  ],
+  Widget _relatedSection(String propertyId) {
+    return Consumer(
+      builder: (BuildContext context, WidgetRef ref, _) {
+        final AsyncValue<List<PropertySummary>> related = ref.watch(
+          relatedPropertiesProvider(propertyId),
+        );
+        return related.maybeWhen(
+          data: (List<PropertySummary> list) {
+            if (list.isEmpty) return const SizedBox.shrink();
+            return SizedBox(
+              height: 330,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: list.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (BuildContext context, int i) => SizedBox(
+                  width: 170,
+                  child: PropertyCard(property: list[i]),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.brand),
+            );
+          },
+          loading: () => const SizedBox(height: 330),
+          orElse: () => const SizedBox.shrink(),
+        );
+      },
+    );
+  }
+
+  Widget _floatingBar(BuildContext context, PropertyDetail property) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: <Widget>[
+              _roundButton(
+                context,
+                Icons.arrow_back,
+                () => Navigator.of(context).pop(),
+              ),
+              const Spacer(),
+              _roundButton(
+                context,
+                Icons.share_outlined,
+                () => _share(context, property),
+              ),
             ],
           ),
         ),
       ),
     );
   }
-}
 
-class _RelatedShelf extends ConsumerWidget {
-  const _RelatedShelf();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final String id = _ActionScope.of(context);
-    if (id.isEmpty) return const SliverToBoxAdapter();
-
-    final AsyncValue<List<PropertySummary>> related = ref.watch(
-      relatedPropertiesProvider(id),
-    );
-
-    return related.maybeWhen(
-      data: (List<PropertySummary> list) {
-        if (list.isEmpty) return const SliverToBoxAdapter();
-        return SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.pageMargin,
-                  0,
-                  AppSpacing.pageMargin,
-                  AppSpacing.md,
-                ),
-                child: Text(
-                  l10n.propertySimilar,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              SizedBox(
-                height: 260,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: AppSpacing.page,
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(width: AppSpacing.md),
-                  itemBuilder: (BuildContext context, int i) => SizedBox(
-                    width: 220,
-                    child: PropertyCard(
-                      property: list[i],
-                      onTap: () => context.push('/property/${list[i].id}'),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-      orElse: () => const SliverToBoxAdapter(),
+  Widget _roundButton(BuildContext context, IconData icon, VoidCallback onTap) {
+    final AppPalette p = AppPalette.of(context);
+    return Material(
+      color: p.surface.withValues(alpha: 0.9),
+      elevation: 1,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: IconButton(
+        onPressed: onTap,
+        icon: Icon(icon),
+        visualDensity: VisualDensity.compact,
+      ),
     );
   }
-}
 
-class _BottomBar extends ConsumerWidget {
-  const _BottomBar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget _bottomBar(BuildContext context, PropertyDetail property) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String id = _ActionScope.of(context);
-    final bool signedIn = ref.watch(authControllerProvider) is AuthSignedIn;
-
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    final bool signedIn = ref.watch(authControllerProvider).isSignedIn;
+    final bool isRental = property.listingType.isRental;
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          AppSpacing.md,
-          AppSpacing.pageMargin,
-          AppSpacing.md,
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         decoration: BoxDecoration(
-          color: AppPalette.of(context).surface,
-          border: Border(top: BorderSide(color: AppPalette.of(context).border)),
+          color: p.surface,
+          border: Border(top: BorderSide(color: p.border)),
         ),
         child: SafeArea(
           top: false,
-          // A rental offers the application first — that is the site's primary
-          // action on a RENT listing — with the enquiry kept one tap away for
-          // anyone who would rather ask a question first.
-          child: _ActionScope.isRentalOf(context)
-              ? Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: AppButton.secondary(
-                        label: l10n.propertyEnquire,
-                        onPressed: signedIn
-                            ? () => _enquire(context, ref, id)
-                            : () => context.push('/auth/sign-in'),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: AppButton.primary(
-                        label: l10n.applicationsRentApplication,
-                        onPressed: () => context.push('/property/$id/apply'),
-                      ),
-                    ),
-                  ],
-                )
-              : AppButton.primary(
-                  label: l10n.propertyEnquire,
-                  onPressed: signedIn
-                      ? () => _enquire(context, ref, id)
-                      : () => context.push('/auth/sign-in'),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.onAccent,
+                minimumSize: const Size(0, 50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
+              ),
+              onPressed: () {
+                if (isRental) {
+                  if (signedIn) {
+                    context.push('/property/${property.id}/apply');
+                  } else {
+                    context.push('/auth/sign-in');
+                  }
+                  return;
+                }
+                if (!signedIn) {
+                  context.push('/auth/sign-in');
+                  return;
+                }
+                showEnquirySheet(context, property).then((bool sent) {
+                  if (sent && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.enquirySent)),
+                    );
+                  }
+                });
+              },
+              icon: Icon(
+                isRental
+                    ? Icons.key_outlined
+                    : Icons.mail_outline_rounded,
+                size: 18,
+              ),
+              label: Text(
+                isRental ? l10n.propertyApplyRent : l10n.propertyEnquire,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: AppColors.onAccent,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _enquire(BuildContext context, WidgetRef ref, String id) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final PropertyDetail? property = ref
-        .read(propertyDetailProvider(id))
-        .valueOrNull;
-    if (property == null) return;
-
-    final bool sent = await showEnquirySheet(context, property);
-    if (sent && context.mounted) {
-      AppSnack.show(context, l10n.enquirySent);
+  Future<void> _toggleFavorite(
+    BuildContext context,
+    PropertyDetail property,
+    bool saved,
+  ) async {
+    if (!ref.read(authControllerProvider).isSignedIn) {
+      context.push('/auth/sign-in');
+      return;
+    }
+    final bool ok = await ref.read(savedProvider.notifier).toggle(property.id);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).savedUpdateFailed),
+        ),
+      );
     }
   }
-}
 
-class _ActionScope extends InheritedWidget {
-  const _ActionScope({
-    required this.id,
-    required this.isRental,
-    required super.child,
-  });
-
-  final String id;
-  final bool isRental;
-
-  static _ActionScope? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ActionScope>();
-
-  static String of(BuildContext context) => maybeOf(context)?.id ?? '';
-
-  static bool isRentalOf(BuildContext context) =>
-      maybeOf(context)?.isRental ?? false;
-
-  @override
-  bool updateShouldNotify(_ActionScope oldWidget) =>
-      oldWidget.id != id || oldWidget.isRental != isRental;
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-  );
+  Future<void> _share(BuildContext context, PropertyDetail property) async {
+    try {
+      await Share.share(
+        '${property.title}\n${AppConfig.siteUrl}/property/${property.id}',
+        subject: AppLocalizations.of(context).propertyShareTitle,
+      );
+    } catch (_) {
+      /* user cancelled */
+    }
+  }
 }
 
 class _DetailSkeleton extends StatelessWidget {
   const _DetailSkeleton();
 
   @override
-  Widget build(BuildContext context) => ListView(
-    children: <Widget>[
-      const ShimmerBox(height: 280, radius: 0),
-      const Padding(
-        padding: AppSpacing.page,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            ShimmerBox(width: 160, height: 28),
-            SizedBox(height: AppSpacing.md),
-            ShimmerBox(height: 20),
-            SizedBox(height: AppSpacing.sm),
-            ShimmerBox(width: 220, height: 16),
-            SizedBox(height: AppSpacing.xl),
-            ShimmerBox(width: 120, height: 18),
-            SizedBox(height: AppSpacing.md),
-            ShimmerBox(height: 16),
-          ],
+  Widget build(BuildContext context) {
+    final AppPalette p = AppPalette.of(context);
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: <Widget>[
+        AspectRatio(
+          aspectRatio: 4 / 3,
+          child: ColoredBox(color: p.field),
         ),
-      ),
-    ],
-  );
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(height: 12),
+              ShimmerBox(width: 120, height: 22),
+              SizedBox(height: 12),
+              ShimmerBox(width: 200, height: 28),
+              SizedBox(height: 10),
+              ShimmerBox(width: 80, height: 16),
+              SizedBox(height: 24),
+              ShimmerBox(height: 48),
+              SizedBox(height: 24),
+              ShimmerBox(width: 100, height: 18),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

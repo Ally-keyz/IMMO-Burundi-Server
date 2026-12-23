@@ -16,6 +16,9 @@ dependencies:
   # State
   flutter_riverpod: ^2.6.1
 
+  # Auth
+  google_sign_in: ^7.2.0
+
   # Routing
   go_router: ^14.6.2
 
@@ -45,6 +48,8 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   app_links: ^7.0.0
+  flutter_map: ^8.3.2
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:
@@ -67,3 +72,12 @@ flutter:
     - family: Roboto
       fonts:
         - asset: assets/fonts/Roboto-Variable.ttf
+    - family: Roboto Slab
+      fonts:
+        - asset: assets/fonts/RobotoSlab-400.ttf
+        - asset: assets/fonts/RobotoSlab-600.ttf
+          weight: 600
+        - asset: assets/fonts/RobotoSlab-700.ttf
+          weight: 700
+        - asset: assets/fonts/RobotoSlab-900.ttf
+          weight: 900

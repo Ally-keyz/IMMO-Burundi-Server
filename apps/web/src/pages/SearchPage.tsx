@@ -11,6 +11,7 @@ import PropertyCardSkeleton from '../components/PropertyCardSkeleton';
 import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
 import ExploreToolbar from '../components/explore/ExploreToolbar';
+import SearchResultsMap from '../components/SearchResultsMap';
 import { PROPERTY_TYPE_OPTIONS, LISTING_TYPE_OPTIONS, VERIFICATION_FILTER_OPTIONS, SORT_OPTIONS, FALLBACK_PROVINCES } from '../lib/constants';
 import type { SortValue, GeoOption } from '../lib/constants';
 import { itemListSchema } from '../lib/seo/jsonld';
@@ -384,8 +385,22 @@ export default function SearchPage(): JSX.Element {
         filterBadgeCount={activeFilterCount}
       />
 
-      <div className="mt-8">
-        {/* Results count */}
+      {/* Map on the left + search results on the right */}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <div className="lg:sticky lg:top-20 lg:self-start">
+          <SearchResultsMap
+            properties={resultItems}
+            query={filters.q}
+            onSearch={(location) => {
+              markSearchPerformed();
+              update({ q: location, page: 1 });
+            }}
+            className="h-[380px] lg:h-[calc(100vh-7rem)] lg:max-h-[820px] lg:min-h-[520px]"
+          />
+        </div>
+
+        <div className="min-w-0">
+          {/* Results count */}
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-gray-600" aria-live="polite">
               {resultCount} {resultCount === 1 ? t('search.results') : t('search.resultsPlural')}
@@ -401,15 +416,15 @@ export default function SearchPage(): JSX.Element {
           </div>
 
           {/* Results */}
-          <div className="mt-6">
+          <div className="mt-4">
             {results.loading ? (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 desktop:grid-cols-3">
+              <div className="grid grid-cols-2 gap-4 sm:gap-6">
                 <PropertyCardSkeleton count={6} />
               </div>
             ) : results.error ? (
               <ErrorState title={t('error.generic')} message={results.error} onRetry={results.reload} retryLabel={t('error.retry')} />
             ) : results.data && results.data.items.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 desktop:grid-cols-3">
+              <div className="grid grid-cols-2 gap-4 sm:gap-6">
                 {results.data.items.map((p) => (
                   <PropertyCard key={p._id} property={p} />
                 ))}
@@ -427,7 +442,7 @@ export default function SearchPage(): JSX.Element {
 
           {/* Pagination */}
           {totalPages > 1 && !results.loading ? (
-            <nav className="mt-12 flex items-center justify-center gap-1.5" aria-label={t('common.pagination')}>
+            <nav className="mt-10 flex flex-wrap items-center justify-center gap-1.5" aria-label={t('common.pagination')}>
               <button
                 type="button"
                 disabled={filters.page <= 1}
@@ -445,7 +460,7 @@ export default function SearchPage(): JSX.Element {
                     onClick={() => update({ page: pageNum })}
                     aria-current={pageNum === filters.page ? 'page' : undefined}
                     className={`h-10 w-10 rounded-full text-base font-medium transition-colors ${
-                      pageNum === filters.page ? 'bg-ink text-white' : 'text-gray-600 hover:bg-gray-100'
+                      pageNum === filters.page ? 'bg-accent text-ink' : 'text-gray-600 hover:bg-gray-100'
                     }`}
                   >
                     {pageNum}
@@ -462,6 +477,7 @@ export default function SearchPage(): JSX.Element {
               </button>
             </nav>
           ) : null}
+        </div>
       </div>
 
       {/* Personalize modal */}

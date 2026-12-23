@@ -47,12 +47,13 @@ class AuthApi {
     return AuthResult.fromJson(res.data);
   }
 
-  /// `idToken` comes from the native Google Sign-In flow — the app never shows a
-  /// webview or an embedded browser for authentication.
-  Future<AuthResult> loginWithGoogle({required String idToken}) async {
+  /// `accessToken` comes from the native Google Sign-In flow — the app never
+  /// shows a webview or an embedded browser for authentication. The API
+  /// verifies it server-side against Google's `tokeninfo` endpoint.
+  Future<AuthResult> loginWithGoogle({required String accessToken}) async {
     final Response<dynamic> res = await _dio.post<Map<String, dynamic>>(
       '/auth/google',
-      data: <String, dynamic>{'idToken': idToken},
+      data: <String, dynamic>{'accessToken': accessToken},
       options: _public,
     );
     return AuthResult.fromJson(res.data);
@@ -68,13 +69,17 @@ class AuthApi {
   }
 
   /// `POST /auth/setup/:token` with a new password.
+  ///
+  /// The wire field is `password`, matching `activateAccountSchema` on the API
+  /// and `authApi.activateAccount` on the website. Sending `newPassword` (the
+  /// name this method used to use) failed validation with a 400.
   Future<AuthResult> completeSetup({
     required String token,
     required String newPassword,
   }) async {
     final Response<dynamic> res = await _dio.post<Map<String, dynamic>>(
       '/auth/setup/$token',
-      data: <String, dynamic>{'newPassword': newPassword},
+      data: <String, dynamic>{'password': newPassword},
       options: _public,
     );
     return AuthResult.fromJson(res.data);

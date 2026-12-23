@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../core/storage/secure_token_store.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../features/settings/data/preferences_controller.dart';
 import 'router.dart';
+import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
 /// Root widget.
@@ -53,17 +55,38 @@ class ImmoApp extends ConsumerWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         builder: (BuildContext context, Widget? child) {
+          // One overlay style for the whole app so screens without an AppBar
+          // (home, landing, splash) still get a white status bar with black
+          // icons in light mode and the inverse in dark mode. Screens that do
+          // own a bar - and the property detail over its photo - override this
+          // with a deeper AnnotatedRegion of their own.
+          final bool isDark = Theme.of(context).brightness == Brightness.dark;
+          final Color barColor = isDark ? AppColors.darkBg : AppColors.lightBg;
+          final Brightness iconBrightness = isDark
+              ? Brightness.light
+              : Brightness.dark;
+          final SystemUiOverlayStyle overlay = SystemUiOverlayStyle(
+            statusBarColor: barColor,
+            statusBarIconBrightness: iconBrightness,
+            statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: barColor,
+            systemNavigationBarIconBrightness: iconBrightness,
+          );
+
           // A user who set a very large system font can push the bottom nav past
           // the usable height. Clamping keeps every tab reachable.
           final MediaQueryData mq = MediaQuery.of(context);
-          return MediaQuery(
-            data: mq.copyWith(
-              textScaler: mq.textScaler.clamp(
-                minScaleFactor: 0.85,
-                maxScaleFactor: 1.3,
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: overlay,
+            child: MediaQuery(
+              data: mq.copyWith(
+                textScaler: mq.textScaler.clamp(
+                  minScaleFactor: 0.85,
+                  maxScaleFactor: 1.3,
+                ),
               ),
+              child: child ?? const SizedBox.shrink(),
             ),
-            child: child ?? const SizedBox.shrink(),
           );
         },
       ),

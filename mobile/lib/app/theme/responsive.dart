@@ -30,7 +30,7 @@ class ResponsiveCenter extends StatelessWidget {
   /// differently in French than in English. A fixed extent keeps every cell the
   /// same height whatever the locale, so the grid never goes ragged and nothing
   /// is cropped.
-  static const double propertyCardHeight = 268;
+  static const double propertyCardHeight = 288;
 
   final Widget child;
   final double maxWidth;

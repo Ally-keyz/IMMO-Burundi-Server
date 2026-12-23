@@ -8,48 +8,49 @@ import 'package:flutter/material.dart';
 ///  * brand + accent  — `apps/web/tailwind.config.js`
 ///
 /// The website does not redefine `--immo-brand` or `--immo-accent` in dark mode,
-/// so brand blue and banana yellow are constant across both modes and only the
-/// neutrals invert. That is reproduced exactly.
+/// so brand blue and the Wizzo gold accent are constant across both modes and only
+/// the neutrals invert. That is reproduced exactly.
 ///
 /// Widgets must never construct a `Color` literal. Read from
 /// `Theme.of(context).colorScheme` or the `ImmoTokens` extension instead.
 abstract final class AppColors {
   // ---- brand & accents (identical in both modes) --------------------------
-  static const Color brand = Color(0xFF0057FF);
-  static const Color brandDeep = Color(0xFF0043CC);
-  static const Color brandTint = Color(0xFFEEF4FF);
-  static const Color accent = Color(0xFFFFE135);
-  static const Color accentStrong = Color(0xFFE6B200);
-  static const Color onAccent = Color(0xFF191919);
-  static const Color tileNavy = Color(0xFF04151D);
-  static const Color verified = Color(0xFF16A34A);
-  static const Color partial = Color(0xFFCA8A04);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color brand = Color(0xFF3B82F6);
+  static const Color brandDeep = Color(0xFF2563EB);
+  static const Color brandTint = Color(0xFFDBEAFE);
+  static const Color accent = Color(0xFFFFD60A);
+  static const Color accentStrong = Color(0xFFE6BF00);
+  static const Color onAccent = Color(0xFF000000);
+  static const Color tileNavy = Color(0xFF0B0E1A);
+  static const Color verified = Color(0xFF22C55E);
+  static const Color partial = Color(0xFFEAB308);
+  static const Color orange = Color(0xFFF97316);
+  static const Color danger = Color(0xFFEF4444);
 
   // ---- light neutrals -----------------------------------------------------
   static const Color lightBg = Color(0xFFFFFFFF);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightText = Color(0xFF191919);
-  static const Color lightText2 = Color(0xFF6B6B6B);
-  static const Color lightText3 = Color(0xFF9E9E9E);
-  static const Color lightPlaceholder = Color(0xFF757575);
-  static const Color lightField = Color(0xFFF7F7F7);
-  static const Color lightBorder = Color(0xFFE5E5E5);
-  static const Color lightSubtle = Color(0xFFF7F7F7);
-  static const Color lightInk = Color(0xFF191919);
+  static const Color lightText = Color(0xFF18181B);
+  static const Color lightText2 = Color(0xFF71717A);
+  static const Color lightText3 = Color(0xFFA1A1AA);
+  static const Color lightPlaceholder = Color(0xFF71717A);
+  static const Color lightField = Color(0xFFF4F4F5);
+  static const Color lightBorder = Color(0xFFE4E4E7);
+  static const Color lightSubtle = Color(0xFFF4F4F5);
+  static const Color lightInk = Color(0xFF18181B);
   static const Color lightInkOn = Color(0xFFFFFFFF);
 
   // ---- dark neutrals ------------------------------------------------------
   static const Color darkBg = Color(0xFF000000);
-  static const Color darkSurface = Color(0xFF181818);
-  static const Color darkText = Color(0xFFF0F0F0);
-  static const Color darkText2 = Color(0xFFA3A3A3);
-  static const Color darkText3 = Color(0xFF737373);
-  static const Color darkPlaceholder = Color(0xFF737373);
-  static const Color darkField = Color(0xFF1F1F1F);
-  static const Color darkBorder = Color(0xFF303030);
-  static const Color darkSubtle = Color(0xFF181818);
-  static const Color darkInk = Color(0xFFF0F0F0);
+  static const Color darkSurface = Color(0xFF0A0A0A);
+  static const Color darkText = Color(0xFFFAFAFA);
+  static const Color darkText2 = Color(0xFFA1A1AA);
+  static const Color darkText3 = Color(0xFF71717A);
+  static const Color darkPlaceholder = Color(0xFF71717A);
+  static const Color darkField = Color(0xFF141414);
+  static const Color darkBorder = Color(0xFF262626);
+  static const Color darkSubtle = Color(0xFF141414);
+  static const Color darkInk = Color(0xFFFAFAFA);
   static const Color darkInkOn = Color(0xFF000000);
 
   // ---- mobile money provider brand colours (payment links) ---------------

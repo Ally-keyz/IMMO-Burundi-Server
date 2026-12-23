@@ -299,7 +299,7 @@ export default function AddPropertyModal({ open, onClose, onCreated, property }:
           <div key={s} className="flex flex-1 items-center gap-2">
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                s === step ? 'bg-ink text-white' : 'bg-gray-100 text-gray-500'
+                s === step ? 'bg-accent text-ink' : 'bg-gray-100 text-gray-500'
               }`}
             >
               {i + 1}

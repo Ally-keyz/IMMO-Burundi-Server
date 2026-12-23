@@ -1,21 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/config/app_config.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/models/agent.dart';
-import '../../../core/models/geo.dart';
 import '../../../core/models/paginated.dart';
 import '../../../core/models/property.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/widgets/app_buttons.dart';
+import '../../../core/network/endpoints/properties_api.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../auth/data/auth_controller.dart';
 import '../../property/widgets/property_card.dart';
+import '../../settings/data/preferences_controller.dart';
 
-/// Home shelves, as providers so pull-to-refresh can invalidate them all.
 final featuredShelfProvider = FutureProvider<List<PropertySummary>>(
   (Ref ref) => ref.read(apiClientProvider).properties.featured(limit: 8),
 );
@@ -24,12 +27,12 @@ final recentShelfProvider = FutureProvider<List<PropertySummary>>(
   (Ref ref) => ref.read(apiClientProvider).properties.recent(limit: 8),
 );
 
-final verifiedShelfProvider = FutureProvider<List<PropertySummary>>(
-  (Ref ref) => ref.read(apiClientProvider).properties.verified(limit: 8),
-);
-
-final popularLocationsProvider = FutureProvider<List<LocationCount>>(
-  (Ref ref) => ref.read(apiClientProvider).properties.popularLocations(),
+final allPropertiesProvider = FutureProvider<List<PropertySummary>>(
+  (Ref ref) => ref
+      .read(apiClientProvider)
+      .properties
+      .list(const PropertyQuery(page: 1, pageSize: 20))
+      .then((Paginated<PropertySummary> page) => page.items),
 );
 
 final topAgentsProvider = FutureProvider<List<AgentSummary>>(
@@ -40,54 +43,132 @@ final topAgentsProvider = FutureProvider<List<AgentSummary>>(
       .then((Paginated<AgentSummary> page) => page.items),
 );
 
-/// Home.
-///
-/// Ordered the way a phone user consumes it: search first, then the shelves the
-/// site shows (featured, recent, verified, popular locations), then the agent
-/// directory. The site's "Recommended" shelf is deliberately absent — it is fed
-/// by search behaviour, and a fresh install has none.
+final notificationsUnreadProvider = FutureProvider<int>(
+  (Ref ref) => ref.read(apiClientProvider).notifications.unreadCount(),
+);
+
+/// Home, laid out after Wizzo Market: compact logo/city/search app bar,
+/// category chips, recent rail, featured carousel, 2-column For You grid, top
+/// agents rail, CTA and the floating chat button.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     final AppPalette p = AppPalette.of(context);
-    final bool signedIn = ref.watch(authControllerProvider).isSignedIn;
+    final int unread = ref.watch(notificationsUnreadProvider).valueOrNull ?? 0;
+    final bool dark = theme.brightness == Brightness.dark;
+
+    final List<PropertySummary> featured =
+        ref.watch(featuredShelfProvider).valueOrNull ??
+        const <PropertySummary>[];
+    final AsyncValue<List<PropertySummary>> recent = ref.watch(
+      recentShelfProvider,
+    );
+    final AsyncValue<List<PropertySummary>> all = ref.watch(
+      allPropertiesProvider,
+    );
+    final List<AgentSummary> agents =
+        ref.watch(topAgentsProvider).valueOrNull ?? const <AgentSummary>[];
 
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leadingWidth: 104,
+        toolbarHeight: 72,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 14),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Image.asset(
+              dark
+                  ? 'assets/images/logo-crop-light.png'
+                  : 'assets/images/logo-crop.png',
+              height: 40,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+        titleSpacing: 6,
+        title: _HomeSearchField(onTap: () => context.push('/home/search')),
+        actions: <Widget>[
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => context.push('/you/settings/notifications'),
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              backgroundColor: AppColors.accent,
+              textColor: AppColors.onAccent,
+              label: Text(
+                unread > 99 ? '99+' : '$unread',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              child: const Icon(Icons.notifications_none),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: RefreshIndicator(
-        // Every shelf, not just the first: refreshing only "featured" left the
-        // other four showing stale data under a spinner that had already gone.
         onRefresh: () => Future.wait<void>(<Future<void>>[
           ref.refresh(featuredShelfProvider.future),
           ref.refresh(recentShelfProvider.future),
-          ref.refresh(verifiedShelfProvider.future),
-          ref.refresh(popularLocationsProvider.future),
+          ref.refresh(allPropertiesProvider.future),
           ref.refresh(topAgentsProvider.future),
         ]),
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-          children: <Widget>[
-            _HomeHeader(signedIn: signedIn),
-            _SearchBar(onTap: () => context.push('/home/search')),
-            const SizedBox(height: AppSpacing.lg),
-            const _QuickFilters(),
-            const _FeaturedShelf(),
-            const _RecentShelf(),
-            const _VerifiedShelf(),
-            const _PopularLocations(),
-            const _AgentStrip(),
-            const _HowItWorks(),
-            Padding(
-              padding: AppSpacing.page,
-              child: Text(
-                'IMMO BURUNDI',
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: p.textTertiary),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: <Widget>[
+            const SliverToBoxAdapter(child: _HomeCategoriesRail()),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Text(
+                  l10n.homeTagline,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: p.textSecondary,
+                  ),
+                ),
               ),
             ),
+            SliverToBoxAdapter(child: _RecentRail(recent: recent)),
+            SliverToBoxAdapter(child: _FeaturedCarousel(featured: featured)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+                child: _SectionHeader(
+                  title: l10n.homeForYou,
+                  actionLabel: l10n.commonViewAll,
+                  onAction: () => context.push('/home/search'),
+                ),
+              ),
+            ),
+            if (all.isLoading && all.valueOrNull == null)
+              const SliverToBoxAdapter(child: PropertyGridSkeleton())
+            else if (all.hasError && all.valueOrNull == null)
+              SliverToBoxAdapter(
+                child: AppErrorState(
+                  error: all.error!,
+                  onRetry: () => ref.invalidate(allPropertiesProvider),
+                ),
+              )
+            else
+              SliverPropertyGrid(
+                products: all.valueOrNull ?? const <PropertySummary>[],
+              ),
+            if (agents.isNotEmpty)
+              SliverToBoxAdapter(child: _TopAgentsRail(agents: agents)),
+            const SliverToBoxAdapter(child: _CommunityCta()),
+            const SliverToBoxAdapter(child: SizedBox(height: 88)),
           ],
         ),
       ),
@@ -95,99 +176,45 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.signedIn});
-
-  final bool signedIn;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette p = AppPalette.of(context);
-
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageMargin,
-          AppSpacing.md,
-          AppSpacing.pageMargin,
-          AppSpacing.sm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    l10n.homeTagline,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.homeSubtitle,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            if (!signedIn)
-              AppButton.text(
-                label: l10n.authLogin,
-                expand: false,
-                onPressed: () => context.push('/auth/sign-in'),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.onTap});
+class _HomeSearchField extends StatelessWidget {
+  const _HomeSearchField({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     final AppPalette p = AppPalette.of(context);
     final AppLocalizations l10n = AppLocalizations.of(context);
-
-    return Padding(
-      padding: AppSpacing.page,
-      child: Material(
-        color: p.field,
-        borderRadius: AppRadii.brMd,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            height: AppSpacing.tapTarget,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            decoration: BoxDecoration(
-              borderRadius: AppRadii.brMd,
-              border: Border.all(color: p.border),
-            ),
-            child: Row(
-              children: <Widget>[
-                Icon(Icons.search_rounded, size: 20, color: p.textSecondary),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(
-                    l10n.navSearch,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyLarge?.copyWith(color: p.textSecondary),
+    return Semantics(
+      button: true,
+      label: l10n.heroSearchPlaceholder,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: p.border),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.search, size: 18, color: p.textSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.heroSearchPlaceholder,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: p.textSecondary,
                   ),
                 ),
-                Icon(Icons.tune_rounded, size: 20, color: p.textSecondary),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -195,60 +222,134 @@ class _SearchBar extends StatelessWidget {
   }
 }
 
-/// The four category entry points the site puts above the fold.
-class _QuickFilters extends StatelessWidget {
-  const _QuickFilters();
+class _HomeCategoriesRail extends ConsumerWidget {
+  const _HomeCategoriesRail();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-
-    final List<({String label, String category, IconData icon})>
-    items = <({String label, String category, IconData icon})>[
-      (label: l10n.navBuy, category: 'SALE', icon: Icons.home_work_outlined),
-      (label: l10n.navRent, category: 'RENT', icon: Icons.key_outlined),
-      (label: l10n.navLand, category: 'LAND', icon: Icons.landscape_outlined),
-      (
-        label: l10n.navCommercial,
-        category: 'COMMERCIAL',
-        icon: Icons.storefront_outlined,
-      ),
+    final List<PropertySummary> featured =
+        ref.watch(featuredShelfProvider).valueOrNull ??
+        const <PropertySummary>[];
+    final List<String> photos = <String>[
+      for (final PropertySummary property in featured)
+        if (property.coverUrl.isNotEmpty) property.coverUrl,
     ];
+    int photoIndex = 0;
+    String nextPhoto() {
+      if (photos.isEmpty) return '';
+      final String url = photos[photoIndex % photos.length];
+      photoIndex += 1;
+      return url;
+    }
 
+    final List<
+      ({
+        String label,
+        IconData icon,
+        Color background,
+        Color foreground,
+        String route,
+      })
+    >
+    tiles =
+        <
+          ({
+            String label,
+            IconData icon,
+            Color background,
+            Color foreground,
+            String route,
+          })
+        >[
+          (
+            label: l10n.homeForYou,
+            icon: Icons.star_outline_rounded,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/home/search',
+          ),
+          (
+            label: l10n.homeSaved,
+            icon: Icons.favorite_border_rounded,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/saved',
+          ),
+          (
+            label: l10n.navFeatured,
+            icon: Icons.workspace_premium_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/featured',
+          ),
+          (
+            label: l10n.tilesApartments,
+            icon: Icons.apartment_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/-apartment',
+          ),
+          (
+            label: l10n.tilesHouses,
+            icon: Icons.home_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/-house',
+          ),
+          (
+            label: l10n.tilesVillas,
+            icon: Icons.villa_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/-villa',
+          ),
+          (
+            label: l10n.tilesLand,
+            icon: Icons.landscape_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/-land',
+          ),
+          (
+            label: l10n.tilesCommercial,
+            icon: Icons.storefront_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/-commercial',
+          ),
+          (
+            label: l10n.tilesRentals,
+            icon: Icons.key_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/rent',
+          ),
+          (
+            label: l10n.tilesForSale,
+            icon: Icons.sell_outlined,
+            background: AppColors.tileNavy,
+            foreground: Colors.white,
+            route: '/explore/category/sale',
+          ),
+        ];
     return SizedBox(
-      height: 88,
+      height: 56,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: AppSpacing.page,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        itemCount: tiles.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (BuildContext context, int index) {
-          final ({String label, String category, IconData icon}) item =
-              items[index];
-          return SizedBox(
-            width: 84,
-            child: Material(
-              color: AppPalette.of(context).field,
-              borderRadius: AppRadii.brMd,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => context.push('/explore/category/${item.category}'),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Icon(item.icon, size: 22, color: AppColors.brand),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      item.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          final tile = tiles[index];
+          final String photo = nextPhoto();
+          return _FilterTile(
+            label: tile.label,
+            icon: tile.icon,
+            background: tile.background,
+            foreground: tile.foreground,
+            imageUrl: photo.isEmpty ? null : photo,
+            onTap: () => context.push(tile.route),
           );
         },
       ),
@@ -256,258 +357,376 @@ class _QuickFilters extends StatelessWidget {
   }
 }
 
-/// A titled horizontal shelf of property cards.
-class _Shelf extends ConsumerWidget {
-  const _Shelf({
-    required this.title,
-    required this.subtitle,
-    required this.provider,
+class _FilterTile extends StatelessWidget {
+  const _FilterTile({
+    required this.label,
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.onTap,
+    this.imageUrl,
   });
 
-  final String title;
-  final String subtitle;
-  final FutureProvider<List<PropertySummary>> provider;
+  final String label;
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final String? imageUrl;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<PropertySummary>> value = ref.watch(provider);
-    final List<PropertySummary> items =
-        value.valueOrNull ?? const <PropertySummary>[];
+  Widget build(BuildContext context) {
+    final bool hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+    return SizedBox(
+      width: 148,
+      child: Material(
+        color: background,
+        borderRadius: AppRadii.brSm,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              if (hasImage)
+                ExcludeSemantics(
+                  child: AppImage(url: imageUrl, fit: BoxFit.cover),
+                ),
+              if (hasImage)
+                ColoredBox(color: background.withValues(alpha: 0.58)),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(icon, size: 16, color: foreground),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: foreground,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-    if (value.isLoading && items.isEmpty) {
-      return Column(
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.actionLabel, this.onAction});
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (actionLabel != null)
+          GestureDetector(
+            onTap: onAction,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  actionLabel!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: p.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 18, color: p.textSecondary),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _RecentRail extends StatelessWidget {
+  const _RecentRail({required this.recent});
+
+  final AsyncValue<List<PropertySummary>> recent;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final List<PropertySummary> items =
+        recent.valueOrNull ?? const <PropertySummary>[];
+    if (items.isEmpty && !recent.isLoading) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _ShelfHeader(title: title, subtitle: subtitle),
-          const AppSkeletonList(horizontal: true, count: 3),
-        ],
-      );
-    }
-    // A shelf that failed or is empty is hidden rather than shown as an error:
-    // four error boxes stacked down the home screen is worse than a shorter one.
-    if (items.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        _ShelfHeader(title: title, subtitle: subtitle),
-        SizedBox(
-          height: 300,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: AppSpacing.page,
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-            itemBuilder: (_, int i) =>
-                PropertyCard(property: items[i], width: 260),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ShelfHeader extends StatelessWidget {
-  const _ShelfHeader({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.pageMargin,
-      AppSpacing.lg,
-      AppSpacing.pageMargin,
-      AppSpacing.md,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        Text(
-          subtitle,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppPalette.of(context).textSecondary,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _FeaturedShelf extends ConsumerWidget {
-  const _FeaturedShelf();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return _Shelf(
-      title: l10n.homeFeatured,
-      subtitle: l10n.navFeatured,
-      provider: featuredShelfProvider,
-    );
-  }
-}
-
-class _RecentShelf extends ConsumerWidget {
-  const _RecentShelf();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return _Shelf(
-      title: l10n.homeRecent,
-      subtitle: l10n.homeRecentDesc,
-      provider: recentShelfProvider,
-    );
-  }
-}
-
-class _VerifiedShelf extends ConsumerWidget {
-  const _VerifiedShelf();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return _Shelf(
-      title: l10n.homeVerified,
-      subtitle: l10n.homeVerifiedDesc,
-      provider: verifiedShelfProvider,
-    );
-  }
-}
-
-class _PopularLocations extends ConsumerWidget {
-  const _PopularLocations();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<LocationCount> items =
-        ref.watch(popularLocationsProvider).valueOrNull ??
-        const <LocationCount>[];
-    if (items.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        _ShelfHeader(
-          title: l10n.homePopularLocations,
-          subtitle: l10n.homePopularLocationsDesc,
-        ),
-        SizedBox(
-          height: 96,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: AppSpacing.page,
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-            itemBuilder: (BuildContext context, int i) {
-              final LocationCount item = items[i];
-              return Container(
-                width: 140,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppPalette.of(context).field,
-                  borderRadius: AppRadii.brMd,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 20,
+                  color: AppColors.accent,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    const Icon(
-                      Icons.place_outlined,
-                      size: 18,
-                      color: AppColors.brand,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.homeRecent,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      item.commune?.name ?? item.province.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    Text(
-                      '${item.count}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppPalette.of(context).textSecondary,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => context.push('/home/search'),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        l10n.commonViewAll,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppPalette.of(context).textSecondary,
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 320,
+            child: items.isEmpty
+                ? ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: 3,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (_, _) => const SizedBox(
+                      width: 156,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          AspectRatio(
+                            aspectRatio: 3 / 4,
+                            child: ShimmerBox(radius: 8),
+                          ),
+                          SizedBox(height: 10),
+                          ShimmerBox(width: 100, height: 16),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              );
-            },
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (BuildContext context, int i) => SizedBox(
+                      width: 156,
+                      child: PropertyCard(property: items[i]),
+                    ),
+                  ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _AgentStrip extends ConsumerWidget {
-  const _AgentStrip();
+/// Auto-advancing featured carousel, matching Wizzo's deals banner.
+class _FeaturedCarousel extends ConsumerStatefulWidget {
+  const _FeaturedCarousel({required this.featured});
+
+  final List<PropertySummary> featured;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<AgentSummary> agents =
-        ref.watch(topAgentsProvider).valueOrNull ?? const <AgentSummary>[];
-    if (agents.isEmpty) return const SizedBox.shrink();
+  ConsumerState<_FeaturedCarousel> createState() => _FeaturedCarouselState();
+}
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        _ShelfHeader(title: l10n.navAgents, subtitle: l10n.heroAgentsLabel),
-        SizedBox(
-          height: 120,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: AppSpacing.page,
-            itemCount: agents.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-            itemBuilder: (BuildContext context, int i) {
-              final AgentSummary agent = agents[i];
-              return SizedBox(
-                width: 200,
-                child: Material(
-                  color: AppPalette.of(context).field,
-                  borderRadius: AppRadii.brMd,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => context.push('/agent/${agent.id}'),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Row(
+class _FeaturedCarouselState extends ConsumerState<_FeaturedCarousel> {
+  final PageController _controller = PageController();
+  Timer? _timer;
+  int _current = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _restart();
+  }
+
+  void _restart() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _advance());
+  }
+
+  void _advance() {
+    if (!mounted || !_controller.hasClients) return;
+    final int count = widget.featured.length;
+    if (count <= 1) return;
+    _controller.animateToPage(
+      (_current + 1) % count,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final List<PropertySummary> items = widget.featured;
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _SectionHeader(
+              title: l10n.homeFeatured,
+              actionLabel: l10n.commonViewAll,
+              onAction: () => context.push('/explore/category/featured'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 190,
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: items.length,
+              onPageChanged: (int i) {
+                setState(() => _current = i);
+                _restart();
+              },
+              itemBuilder: (BuildContext context, int i) {
+                final PropertySummary p = items[i];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: GestureDetector(
+                    onTap: () => context.push('/property/${p.id}'),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: <Widget>[
-                          AppImage(
-                            url: agent.photoUrl,
-                            height: 44,
-                            width: 44,
-                            borderRadius: AppRadii.brPill,
+                          AppImage(url: p.coverUrl, fit: BoxFit.cover),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: <Color>[
+                                  Colors.black.withValues(alpha: 0.05),
+                                  Colors.black.withValues(alpha: 0.72),
+                                ],
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
+                          Padding(
+                            padding: const EdgeInsets.all(16),
                             child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Text(
-                                  agent.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelLarge,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accent,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    l10n.navFeatured,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: AppColors.onAccent,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
                                 ),
+                                const Spacer(),
                                 Text(
-                                  agent.agencyName,
-                                  maxLines: 1,
+                                  p.title,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: AppPalette.of(
-                                          context,
-                                        ).textSecondary,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: <Widget>[
+                                    const Icon(
+                                      Icons.location_on,
+                                      size: 13,
+                                      color: Colors.white70,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Expanded(
+                                      child: Text(
+                                        p.location.formatted,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(color: Colors.white70),
                                       ),
+                                    ),
+                                    Text(
+                                      Formatters(l10n.localeName).price(
+                                        p.price.amount,
+                                        p.price.currency,
+                                        ref.watch(preferencesProvider).currency,
+                                        AppConfig.fallbackUsdToBif,
+                                      ),
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -516,6 +735,102 @@ class _AgentStrip extends ConsumerWidget {
                       ),
                     ),
                   ),
+                );
+              },
+            ),
+          ),
+          if (items.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                children: List<Widget>.generate(items.length, (int i) {
+                  final bool active = i == _current;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    width: active ? 20 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? AppColors.accent
+                          : AppPalette.of(context).border,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  );
+                }),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopAgentsRail extends StatelessWidget {
+  const _TopAgentsRail({required this.agents});
+
+  final List<AgentSummary> agents;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+          child: _SectionHeader(title: l10n.navAgents),
+        ),
+        SizedBox(
+          height: 118,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: agents.length,
+            itemBuilder: (BuildContext context, int i) {
+              final AgentSummary agent = agents[i];
+              return Padding(
+                padding: const EdgeInsets.only(right: 18),
+                child: GestureDetector(
+                  onTap: () => context.push('/agent/${agent.id}'),
+                  child: Column(
+                    children: <Widget>[
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: p.field,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: p.border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: AppImage(url: agent.photoUrl, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (agent.topAgent) ...<Widget>[
+                            const Icon(
+                              Icons.verified,
+                              size: 12,
+                              color: AppColors.brand,
+                            ),
+                            const SizedBox(width: 3),
+                          ],
+                          Text(
+                            agent.displayName,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -526,85 +841,59 @@ class _AgentStrip extends ConsumerWidget {
   }
 }
 
-class _HowItWorks extends StatelessWidget {
-  const _HowItWorks();
+class _CommunityCta extends StatelessWidget {
+  const _CommunityCta();
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AppPalette p = AppPalette.of(context);
-
-    final List<({String title, String body, IconData icon})> steps =
-        <({String title, String body, IconData icon})>[
-          (
-            title: l10n.homeStep1Title,
-            body: l10n.homeStep1Desc,
-            icon: Icons.search_rounded,
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      child: Material(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => launchUrl(
+            AppConfig.sitePath('agents'),
+            mode: LaunchMode.externalApplication,
           ),
-          (
-            title: l10n.homeStep2Title,
-            body: l10n.homeStep2Desc,
-            icon: Icons.favorite_rounded,
-          ),
-          (
-            title: l10n.homeStep3Title,
-            body: l10n.homeStep3Desc,
-            icon: Icons.phone_in_talk_rounded,
-          ),
-        ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        _ShelfHeader(title: l10n.homeHowItWorks, subtitle: l10n.homeSubtitle),
-        Padding(
-          padding: AppSpacing.page,
-          child: Column(
-            children: <Widget>[
-              for (final ({String title, String body, IconData icon}) step
-                  in steps)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                  child: Row(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.support_agent_outlined,
+                  color: AppColors.onAccent,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Container(
-                        height: 40,
-                        width: 40,
-                        decoration: BoxDecoration(
-                          color: p.field,
-                          borderRadius: AppRadii.brMd,
-                        ),
-                        child: Icon(
-                          step.icon,
-                          size: 20,
-                          color: AppColors.brand,
+                      Text(
+                        l10n.propertyContactAgent,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: AppColors.onAccent,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              step.title,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            Text(
-                              step.body,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: p.textSecondary),
-                            ),
-                          ],
+                      Text(
+                        l10n.homeStep4Desc,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.onAccent.withValues(alpha: 0.75),
                         ),
                       ),
                     ],
                   ),
                 ),
-            ],
+                const Icon(Icons.navigate_next, color: AppColors.onAccent),
+              ],
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

@@ -92,8 +92,10 @@ class AppImage extends StatelessWidget {
   );
 }
 
-/// Rounded variant used by every card, so the 12dp radius is applied in one
-/// place rather than repeated per card style.
+/// Card cover image.
+///
+/// Square-cornered on purpose: property photos are shown edge-to-edge, so a
+/// rounded corner would leave notches against the screen edge.
 class AppCardImage extends StatelessWidget {
   const AppCardImage({
     required this.url,
@@ -117,7 +119,6 @@ class AppCardImage extends StatelessWidget {
     height: height,
     fit: fit,
     heroTag: heroTag,
-    borderRadius: const BorderRadius.all(Radius.circular(12)),
   );
 }
 
@@ -160,7 +161,7 @@ class AppSkeletonList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (horizontal) {
       return SizedBox(
-        height: 260,
+        height: 340,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: AppSpacing.page,
@@ -195,7 +196,7 @@ class AppSkeletonCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const ShimmerBox(height: 160, radius: 12),
+          const ShimmerBox(height: 120, radius: 12),
           const SizedBox(height: AppSpacing.md),
           ShimmerBox(width: width * 0.5, height: 18),
           const SizedBox(height: AppSpacing.sm),

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @immo/shared-types build && pnpm --filter @immo/api build",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}

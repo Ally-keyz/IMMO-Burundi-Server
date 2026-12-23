@@ -23,40 +23,50 @@ String normalizeMsisdn(String input) {
 }
 
 /// Groups the digits as the website does: `79 11 10 01`.
-String formatMsisdn(String input) {
-  final String d = normalizeMsisdn(input);
-  if (d.isEmpty) return '';
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return '${d.substring(0, 2)} ${d.substring(2)}';
-  if (d.length <= 6) {
-    return '${d.substring(0, 2)} ${d.substring(2, 4)} ${d.substring(4)}';
+///
+/// The digits are normalized first, so a stored `+257…` number is shown as its
+/// national form. Live typing uses [_group] directly instead, so it can keep the
+/// leading `0` or `257` the user is still entering.
+String formatMsisdn(String input) => _group(normalizeMsisdn(input));
+
+/// Inserts a space every two digits: `79111001` → `79 11 10 01`.
+String _group(String digits) {
+  final StringBuffer out = StringBuffer();
+  for (int i = 0; i < digits.length; i++) {
+    if (i > 0 && i.isEven) out.write(' ');
+    out.write(digits[i]);
   }
-  return '${d.substring(0, 2)} ${d.substring(2, 4)} '
-      '${d.substring(4, 6)} ${d.substring(6)}';
+  return out.toString();
 }
 
 /// `^[267]\d{7}$` — mobile networks are 7 (Mobitel), 29 (Airtel) and 6 (Econet).
 bool isValidBurundiMsisdn(String input) =>
     RegExp(r'^[267]\d{7}$').hasMatch(normalizeMsisdn(input));
 
-/// Live input formatter: regroups the digits as the user types and caps the
-/// national number at 8 digits, so the field cannot drift past what the API
-/// accepts.
+/// Live input formatter: removes everything that is not a digit, caps the raw
+/// digits at [maxDigits] and regroups them in pairs.
+///
+/// Crucially it does **not** run [normalizeMsisdn] while typing. Doing so ate a
+/// leading `0` the instant it was typed and stopped at 8 digits, so a local
+/// `079…` or a pasted `+257…` number could never be entered. The stripping
+/// still happens when the value is validated and sent, so the API still
+/// receives the bare national number.
 class MsisdnFormatter extends TextInputFormatter {
-  const MsisdnFormatter({this.maxNationalDigits = 8});
+  const MsisdnFormatter({this.maxDigits = 12});
 
-  final int maxNationalDigits;
+  /// Enough for `257` plus the 8 national digits, with room for a leading `0`.
+  final int maxDigits;
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final String digits = normalizeMsisdn(newValue.text);
-    final String capped = digits.length > maxNationalDigits
-        ? digits.substring(0, maxNationalDigits)
+    final String digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final String capped = digits.length > maxDigits
+        ? digits.substring(0, maxDigits)
         : digits;
-    final String grouped = formatMsisdn(capped);
+    final String grouped = _group(capped);
     // The caret goes to the end: while a formatter is re-grouping the value
     // underneath it, any other position lands in the wrong place.
     return TextEditingValue(

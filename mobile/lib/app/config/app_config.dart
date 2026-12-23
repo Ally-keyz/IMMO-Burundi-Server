@@ -20,7 +20,23 @@ abstract final class AppConfig {
   /// service named in `render.yaml`.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://immo-api.onrender.com',
+    defaultValue: 'http://192.168.0.166:4000/api',
+  );
+
+  /// Reaches this PC from a USB-connected phone via `adb reverse`.
+  static const String apiFallbackBaseUrl = 'http://127.0.0.1:4000/api';
+
+  /// Public Mapbox token used by the property and search maps.
+  ///
+  /// Never hard-coded: it is supplied at build time so the token can be
+  /// rotated without a code change and never ends up in version control.
+  ///
+  ///   flutter build apk --dart-define=MAPBOX_TOKEN=<your-mapbox-token>
+  ///
+  /// When empty the map tiles and geocoding are skipped.
+  static const String mapboxToken = String.fromEnvironment(
+    'MAPBOX_TOKEN',
+    defaultValue: '',
   );
 
   /// Human-readable environment label, shown in About.

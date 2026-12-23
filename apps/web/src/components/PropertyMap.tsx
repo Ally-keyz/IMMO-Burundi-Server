@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useEffect, useRef, useState } from 'react';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
+import { MAPBOX_STYLES, MAPBOX_TOKEN } from '../lib/maps';
 
 type Precision = 'EXACT' | 'APPROXIMATE' | 'HIDDEN';
 
@@ -12,126 +13,143 @@ interface PropertyMapProps {
   className?: string;
 }
 
-const STREET_TILES: Record<'light' | 'dark', { url: string; attribution: string; subdomains?: string[] }> = {
-  light: {
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    attribution:
-      'Tiles © Esri — Esri, Maxar, Earthstar Geographics, Esri Community Maps contributors',
-  },
-  dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '© OpenStreetMap contributors © CARTO',
-    subdomains: ['a', 'b', 'c', 'd'],
-  },
-};
+if (MAPBOX_TOKEN) {
+  mapboxgl.accessToken = MAPBOX_TOKEN;
+}
 
-const SATELLITE_TILES = {
-  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  attribution:
-    'Tiles © Esri — Esri, Maxar, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, Aerogrid, IGN, IGP',
-};
-
-const PIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="42" viewBox="0 0 30 42"><path d="M15 1C7.3 1 1 7.1 1 14.6 1 24.9 15 41 15 41s14-16.1 14-26.4C29 7.1 22.7 1 15 1z" fill="#0f766e" fill-opacity="0.92" stroke="#ffffff" stroke-width="2"/><circle cx="15" cy="14.5" r="5.5" fill="#14b8a6"/></svg>`;
-const PIN_ICON = L.divIcon({
-  className: '',
-  html: `<div style="filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35))">${PIN_SVG}</div>`,
-  iconSize: [30, 42],
-  iconAnchor: [15, 42],
-  popupAnchor: [0, -40],
-});
+/** Build a small GeoJSON polygon approximating a circle around the point. */
+function circlePolygon(lng: number, lat: number, radiusMeters: number): GeoJSON.Feature<GeoJSON.Polygon> {
+  const points = 64;
+  const earthRadius = 6371000;
+  const latRad = (lat * Math.PI) / 180;
+  const lngRad = (lng * Math.PI) / 180;
+  const d = radiusMeters / earthRadius;
+  const coords: Array<[number, number]> = [];
+  for (let i = 0; i <= points; i += 1) {
+    const bearing = (i / points) * 2 * Math.PI;
+    const lat2 = Math.asin(
+      Math.sin(latRad) * Math.cos(d) + Math.cos(latRad) * Math.sin(d) * Math.cos(bearing),
+    );
+    const lng2 =
+      lngRad +
+      Math.atan2(
+        Math.sin(bearing) * Math.sin(d) * Math.cos(latRad),
+        Math.cos(d) - Math.sin(latRad) * Math.sin(lat2),
+      );
+    coords.push([(lng2 * 180) / Math.PI, (lat2 * 180) / Math.PI]);
+  }
+  return {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: [coords] },
+  };
+}
 
 export default function PropertyMap({ latitude, longitude, precision, title, className }: PropertyMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const layerRef = useRef<L.TileLayer | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markerRef = useRef<mapboxgl.Marker | null>(null);
   const satelliteRef = useRef(false);
-
-  /* Street tiles for the current theme; if the dark source fails (offline/CSP), fall back to Esri light so the map is always shown. */
-  const streetLayer = (map: L.Map): L.TileLayer => {
-    const dark = document.documentElement.classList.contains('dark');
-    const source = dark ? STREET_TILES.dark : STREET_TILES.light;
-    const layer = L.tileLayer(source.url, {
-      attribution: source.attribution,
-      maxZoom: 18,
-      ...(source.subdomains ? { subdomains: source.subdomains } : {}),
-    });
-    if (dark) {
-      layer.on('tileerror', () => {
-        if (layerRef.current !== layer) return;
-        layer.remove();
-        layerRef.current = L.tileLayer(STREET_TILES.light.url, {
-          attribution: STREET_TILES.light.attribution,
-          maxZoom: 18,
-        }).addTo(map);
-      });
-    }
-    return layer;
-  };
+  const [satellite, setSatellite] = useState(false);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-    const map = L.map(containerRef.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-    layerRef.current = streetLayer(map);
-    layerRef.current.addTo(map);
-    map.setView([latitude, longitude], 14);
+    if (!MAPBOX_TOKEN || !containerRef.current) return;
 
-    if (precision === 'EXACT') {
-      L.marker([latitude, longitude], { icon: PIN_ICON })
-        .addTo(map)
-        .bindPopup(title ?? '')
-        .openPopup();
-    } else {
-      L.circle([latitude, longitude], {
-        radius: 1200,
-        color: '#0f766e',
-        weight: 2,
-        opacity: 0.7,
-        fillColor: '#14b8a6',
-        fillOpacity: 0.18,
-      }).addTo(map);
-    }
-
+    const dark = document.documentElement.classList.contains('dark');
+    const map = new mapboxgl.Map({
+      container: containerRef.current,
+      style: dark ? MAPBOX_STYLES.dark : MAPBOX_STYLES.streets,
+      center: [longitude, latitude],
+      zoom: precision === 'EXACT' ? 15 : 13,
+      scrollZoom: false,
+      attributionControl: true,
+    });
     mapRef.current = map;
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
 
-    const onDarkChange = () => {
-      if (satelliteRef.current) return;
-      layerRef.current?.remove();
-      layerRef.current = streetLayer(map);
-      layerRef.current.addTo(map);
+    const addApproxCircle = () => {
+      if (precision === 'EXACT' || precision === 'HIDDEN') return;
+      if (!map.isStyleLoaded() || map.getSource('property-approx-radius')) return;
+      map.addSource('property-approx-radius', {
+        type: 'geojson',
+        data: circlePolygon(longitude, latitude, 1200),
+      });
+      map.addLayer({
+        id: 'property-approx-fill',
+        type: 'fill',
+        source: 'property-approx-radius',
+        paint: { 'fill-color': '#14b8a6', 'fill-opacity': 0.18 },
+      });
+      map.addLayer({
+        id: 'property-approx-line',
+        type: 'line',
+        source: 'property-approx-radius',
+        paint: { 'line-color': '#0f766e', 'line-width': 2, 'line-opacity': 0.7 },
+      });
     };
-    const observer = new MutationObserver(onDarkChange);
+
+    map.on('load', addApproxCircle);
+    map.on('style.load', addApproxCircle);
+
+    const popup = title
+      ? new mapboxgl.Popup({ offset: 32, closeButton: false }).setHTML(
+          `<div style="font-weight:600;font-size:12px;max-width:200px">${title.replace(/</g, '&lt;')}</div>`,
+        )
+      : undefined;
+
+    const marker = new mapboxgl.Marker({
+      color: precision === 'EXACT' ? '#0057ff' : '#0f766e',
+    })
+      .setLngLat([longitude, latitude])
+      .addTo(map);
+    if (popup) {
+      marker.setPopup(popup);
+      if (precision === 'EXACT') marker.togglePopup();
+    }
+    markerRef.current = marker;
+
+    const observer = new MutationObserver(() => {
+      if (satelliteRef.current) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      map.setStyle(isDark ? MAPBOX_STYLES.dark : MAPBOX_STYLES.streets);
+    });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-    const resize = new ResizeObserver(() => map.invalidateSize());
+    const resize = new ResizeObserver(() => map.resize());
     resize.observe(containerRef.current);
 
     return () => {
       resize.disconnect();
       observer.disconnect();
+      markerRef.current?.remove();
+      markerRef.current = null;
       map.remove();
       mapRef.current = null;
-      layerRef.current = null;
     };
   }, [latitude, longitude, precision, title]);
 
-  const tileLayer = (satellite: boolean) => {
-    if (layerRef.current) {
-      layerRef.current.remove();
-    }
-    satelliteRef.current = satellite;
-    layerRef.current = satellite
-      ? L.tileLayer(SATELLITE_TILES.url, { attribution: SATELLITE_TILES.attribution, maxZoom: 18 })
-      : streetLayer(mapRef.current!);
-    layerRef.current.addTo(mapRef.current!);
-    setTimeout(() => mapRef.current?.invalidateSize(), 180);
+  const toggleSatellite = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    const next = !satelliteRef.current;
+    satelliteRef.current = next;
+    setSatellite(next);
+    map.setStyle(next ? MAPBOX_STYLES.satellite : document.documentElement.classList.contains('dark') ? MAPBOX_STYLES.dark : MAPBOX_STYLES.streets);
   };
 
   return (
     <div className={`relative overflow-hidden ${className ?? ''}`}>
-      <div ref={containerRef} className="h-full w-full" />
+      {!MAPBOX_TOKEN ? (
+        <div className="flex h-full min-h-[220px] w-full flex-col items-center justify-center gap-1 bg-gray-100 px-6 text-center text-sm text-gray-500">
+          <span className="font-semibold text-gray-700">Mapbox map</span>
+          <span>Set <code className="rounded bg-gray-200 px-1 py-0.5 text-xs">VITE_MAPBOX_TOKEN</code> to display the map.</span>
+        </div>
+      ) : (
+        <div ref={containerRef} className="h-full w-full" />
+      )}
       <div className="absolute right-2 top-2 z-[500] flex flex-col gap-1.5">
         <a
-          href={`https://www.google.com/maps/dir//${latitude},${longitude}`}
+          href={`https://www.mapbox.com/directions/?map=streets-v12&route=${longitude},${latitude}`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-8 w-8 items-center justify-center rounded-md bg-white text-gray-700 shadow ring-1 ring-black/5 transition hover:bg-gray-100 dark:bg-neutral-800 dark:text-gray-200 dark:ring-white/10"
@@ -141,14 +159,16 @@ export default function PropertyMap({ latitude, longitude, precision, title, cla
             <polygon points="3 11 22 2 13 21 11 13 3 11" />
           </svg>
         </a>
-        <button
-          type="button"
-          onClick={() => tileLayer(!satelliteRef.current)}
-          className="flex h-8 items-center gap-1.5 rounded-md bg-white px-2 text-[11px] font-semibold text-gray-700 shadow ring-1 ring-black/5 transition hover:bg-gray-100 dark:bg-neutral-800 dark:text-gray-200 dark:ring-white/10"
-        >
-          <span className="inline-block h-3 w-3 rounded-full align-middle" style={{ background: 'conic-gradient(from 0deg,#22c55e,#3b82f6,#f59e0b,#22c55e)' }} />
-          {satelliteRef.current ? 'Map' : 'Satellite'}
-        </button>
+        {MAPBOX_TOKEN ? (
+          <button
+            type="button"
+            onClick={toggleSatellite}
+            className="flex h-8 items-center gap-1.5 rounded-md bg-white px-2 text-[11px] font-semibold text-gray-700 shadow ring-1 ring-black/5 transition hover:bg-gray-100 dark:bg-neutral-800 dark:text-gray-200 dark:ring-white/10"
+          >
+            <span className="inline-block h-3 w-3 rounded-full align-middle" style={{ background: 'conic-gradient(from 0deg,#22c55e,#3b82f6,#f59e0b,#22c55e)' }} />
+            {satellite ? 'Map' : 'Satellite'}
+          </button>
+        ) : null}
       </div>
     </div>
   );

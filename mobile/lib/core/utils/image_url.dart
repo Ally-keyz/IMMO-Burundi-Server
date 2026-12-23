@@ -49,7 +49,7 @@ String _cloudinary(String url, int width, int quality) {
   if (!url.contains(_cloudinaryMarker)) return url;
   final ({String prefix, String publicId}) parts = _splitCloudinary(url);
   if (parts.publicId.isEmpty) return url;
-  return '${parts.prefix}w_$width,c_fill,g_auto,q_auto$quality,f_auto/'
+  return '${parts.prefix}w_$width,c_fill,g_auto,q_$quality,f_auto/'
       '${parts.publicId}';
 }
 

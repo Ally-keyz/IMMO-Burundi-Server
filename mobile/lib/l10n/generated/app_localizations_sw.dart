@@ -61,7 +61,14 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String filterActiveCount(num count) {
-    return '{count, plural, =0{Hakuna vichujio} =1{Kichujio 1} other{Vichujio $count}\'}';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vichujio',
+      one: 'Kichujio 1',
+      zero: 'Hakuna vichujio',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -82,7 +89,14 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String searchResultsCount(num count) {
-    return '{count, plural, =0{Hakuna matokeo} =1{Matokeo 1} other{Matokeo $count}\'}';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matokeo',
+      one: 'Matokeo 1',
+      zero: 'Hakuna matokeo',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -172,12 +186,6 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get savedUpdateFailed =>
       'Imesasishwa hawezi kusasisha mali uliyohifadhi';
-
-  @override
-  String get savedAdd => 'Hifadhi mali hii';
-
-  @override
-  String get savedRemove => 'Ondoa kwenye zilizohifadhiwa';
 
   @override
   String get propertyOverview => 'Muhtasari';
@@ -897,6 +905,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get searchPerson => 'Tafuta watu au majengo';
 
   @override
+  String get searchMapSearchPlaceholder => 'Tafuta eneo kwenye ramani';
+
+  @override
   String get searchButton => 'Tafuta';
 
   @override
@@ -1036,26 +1047,6 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get propertySurface => 'm²';
-
-  @override
-  String propertyBedroomsShort(String count) {
-    return 'Vyumba $count';
-  }
-
-  @override
-  String propertyBedroomsShortPlural(String count) {
-    return 'Vyumba $count';
-  }
-
-  @override
-  String propertyBathroomsShort(String count) {
-    return 'Bafu $count';
-  }
-
-  @override
-  String propertyBathroomsShortPlural(String count) {
-    return 'Bafu $count';
-  }
 
   @override
   String get propertyFloors => 'floors';
@@ -1965,6 +1956,22 @@ class AppLocalizationsSw extends AppLocalizations {
   String get dashboardLinkCopied => 'Kiungo kimenakiliwa';
 
   @override
+  String get dashboardMarkPaid => 'Weka kama imelipwa';
+
+  @override
+  String get dashboardPaid => 'Imelipwa';
+
+  @override
+  String get paidTitle => 'Weka makubaliano kama yamelipwa?';
+
+  @override
+  String get paidDesc =>
+      'Thibitisha malipo yalipokelewa. Hii inarekodi malipo na kuondoa mali sokoni.';
+
+  @override
+  String get paidConfirm => 'Ndiyo, weka imelipwa';
+
+  @override
   String get dashboardNoInbox => 'Hakuna maombi bado';
 
   @override
@@ -2014,7 +2021,8 @@ class AppLocalizationsSw extends AppLocalizations {
   String get dealTitle => 'Weka makubaliano yamefikiwa?';
 
   @override
-  String get dealDesc => 'Hii itafungua kutuma kiungo cha malipo kwa mwombaji.';
+  String get dealDesc =>
+      'Hii inahitimisha makubaliano na kuwezesha kuweka kama imelipwa.';
 
   @override
   String get dealConfirm => 'Ndiyo, weka imefikiwa';
@@ -2469,122 +2477,6 @@ class AppLocalizationsSw extends AppLocalizations {
   String get applicationsViewProperty => 'Angalia mali';
 
   @override
-  String get requestsTitle => 'Maombi yangu';
-
-  @override
-  String get enquiriesTitle => 'Maswali yangu';
-
-  @override
-  String get enquiriesEmpty => 'Hakuna maswali bado';
-
-  @override
-  String get enquiriesEmptyDesc =>
-      'Maswali unayotuma kuhusu nyumba yataonekana hapa.';
-
-  @override
-  String get applicationsTitle => 'Maombi yangu ya kukodisha';
-
-  @override
-  String get applicationsEmpty => 'Hakuna maombi ya kukodisha bado';
-
-  @override
-  String get applicationsEmptyDesc =>
-      'Maombi ya kukodisha unayotuma yataonekana hapa.';
-
-  @override
-  String get applyNotARental =>
-      'Nyumba hii haipatikani kwa kukodisha, kwa hivyo ombi haliwezi kutuma.';
-
-  @override
-  String get validationRequired => 'Sehemu hii inahitajikwa';
-
-  @override
-  String get validationNumber => 'Weka namba kamili';
-
-  @override
-  String get commonError => 'Hitilafu imetokea';
-
-  @override
-  String get applyFullName => 'Jina kamili';
-
-  @override
-  String get applyPhone => 'Namba ya simu';
-
-  @override
-  String get applyEmail => 'Barua pepe';
-
-  @override
-  String get applyAddress => 'Anwani ya sasa';
-
-  @override
-  String get applyOccupants => 'Watu kwa jumla';
-
-  @override
-  String get applyChildren => 'Watoto';
-
-  @override
-  String get applyOccupation => 'Umoja';
-
-  @override
-  String get applyMoveInDate => 'Tarehe ya kuhamia';
-
-  @override
-  String get applyMoveInPick => 'Chagua tarehe';
-
-  @override
-  String get applyMoveInRequired => 'Chagua tarehe ya kuhamia';
-
-  @override
-  String get applyAdvanceAvailable => 'Naweza kulipa amana';
-
-  @override
-  String get applyAdvanceHint =>
-      'Wamiliki wengi hupota mwezi mmoja au zaidi mapema.';
-
-  @override
-  String get applyAdvanceYes => 'Amana inapatikana';
-
-  @override
-  String get applyAdvanceNo => 'Hakuna amana';
-
-  @override
-  String get applyReviewNotes => 'Doa la wakala';
-
-  @override
-  String get applyWithdraw => 'Ondoa';
-
-  @override
-  String get applyWithdrawTitle => 'Ondoa ombi hili?';
-
-  @override
-  String get applyWithdrawBody =>
-      'Wakala hatazaona. Unaweza kuomba tena baadaye.';
-
-  @override
-  String get applyWithdrawConfirm => 'Ondoa';
-
-  @override
-  String get applyWithdrawn => 'Ombi umeondolewa';
-
-  @override
-  String get applyStatusSubmitted => 'Umewasilisha';
-
-  @override
-  String get applyStatusUnderReview => 'Inapitiwa';
-
-  @override
-  String get applyStatusShortlisted => 'Umechaguliwa awali';
-
-  @override
-  String get applyStatusAccepted => 'Umekubaliwa';
-
-  @override
-  String get applyStatusRejected => 'Haujachaguliwa';
-
-  @override
-  String get applyStatusWithdrawn => 'Umeondoa';
-
-  @override
   String get emptyNoRecentViews => 'No recent views';
 
   @override
@@ -2651,10 +2543,11 @@ class AppLocalizationsSw extends AppLocalizations {
   String get homeRecentDesc => 'Fresh listings published in the last 30 days.';
 
   @override
-  String get homeVerified => 'Majengo yaliyothibitishwa';
+  String get homeAllProperties => 'Mali yote';
 
   @override
-  String get homeVerifiedDesc => 'Documents checked by our verification team.';
+  String get homeAllPropertiesDesc =>
+      'Gundua mali zote zinazopatikana kwenye IMMO BURUNDI.';
 
   @override
   String get homePopularLocations => 'Sehemu maarufu';
@@ -2693,7 +2586,7 @@ class AppLocalizationsSw extends AppLocalizations {
       'Funga mkataba kwa usalama na wakala wa kuaminika.';
 
   @override
-  String get heroLine1 => 'PATA NYUMBA';
+  String get heroLine1 => 'NYUMBA';
 
   @override
   String get heroLine2 => 'YAKO BORA';
@@ -2704,6 +2597,15 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get heroWelcome =>
       'Karibu kwenye IMMO BURUNDI — anza utafutaji wako hapa chini.';
+
+  @override
+  String get heroSearchPlaceholder => 'Tafuta nyumba kwa eneo';
+
+  @override
+  String get heroForSale => 'Mali ya Kuuza';
+
+  @override
+  String get heroForRent => 'Ya Kukodisha';
 
   @override
   String get heroDesc =>
@@ -3313,4 +3215,198 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get loading => 'Inapakia…';
+
+  @override
+  String get savedAdd => 'Hifadhi mali hii';
+
+  @override
+  String get savedRemove => 'Ondoa kwenye zilizohifadhiwa';
+
+  @override
+  String propertyBedroomsShort(String count) {
+    return 'Vyumba $count';
+  }
+
+  @override
+  String propertyBedroomsShortPlural(String count) {
+    return 'Vyumba $count';
+  }
+
+  @override
+  String propertyBathroomsShort(String count) {
+    return 'Bafu $count';
+  }
+
+  @override
+  String propertyBathroomsShortPlural(String count) {
+    return 'Bafu $count';
+  }
+
+  @override
+  String get requestsTitle => 'Maombi yangu';
+
+  @override
+  String get enquiriesTitle => 'Maswali yangu';
+
+  @override
+  String get enquiriesEmpty => 'Hakuna maswali bado';
+
+  @override
+  String get enquiriesEmptyDesc =>
+      'Maswali unayotuma kuhusu nyumba yataonekana hapa.';
+
+  @override
+  String get applicationsTitle => 'Maombi yangu ya kukodisha';
+
+  @override
+  String get applicationsEmpty => 'Hakuna maombi ya kukodisha bado';
+
+  @override
+  String get applicationsEmptyDesc =>
+      'Maombi ya kukodisha unayotuma yataonekana hapa.';
+
+  @override
+  String get applyNotARental =>
+      'Nyumba hii haipatikani kwa kukodisha, kwa hivyo ombi haliwezi kutuma.';
+
+  @override
+  String get validationRequired => 'Sehemu hii inahitajikwa';
+
+  @override
+  String get validationNumber => 'Weka namba kamili';
+
+  @override
+  String get commonError => 'Hitilafu imetokea';
+
+  @override
+  String get applyFullName => 'Jina kamili';
+
+  @override
+  String get applyPhone => 'Namba ya simu';
+
+  @override
+  String get applyEmail => 'Barua pepe';
+
+  @override
+  String get applyAddress => 'Anwani ya sasa';
+
+  @override
+  String get applyOccupants => 'Watu kwa jumla';
+
+  @override
+  String get applyChildren => 'Watoto';
+
+  @override
+  String get applyOccupation => 'Umoja';
+
+  @override
+  String get applyMoveInDate => 'Tarehe ya kuhamia';
+
+  @override
+  String get applyMoveInPick => 'Chagua tarehe';
+
+  @override
+  String get applyMoveInRequired => 'Chagua tarehe ya kuhamia';
+
+  @override
+  String get applyAdvanceAvailable => 'Naweza kulipa amana';
+
+  @override
+  String get applyAdvanceHint =>
+      'Wamiliki wengi hupota mwezi mmoja au zaidi mapema.';
+
+  @override
+  String get applyAdvanceYes => 'Amana inapatikana';
+
+  @override
+  String get applyAdvanceNo => 'Hakuna amana';
+
+  @override
+  String get applyReviewNotes => 'Doa la wakala';
+
+  @override
+  String get applyWithdraw => 'Ondoa';
+
+  @override
+  String get applyWithdrawTitle => 'Ondoa ombi hili?';
+
+  @override
+  String get applyWithdrawBody =>
+      'Wakala hatazaona. Unaweza kuomba tena baadaye.';
+
+  @override
+  String get applyWithdrawConfirm => 'Ondoa';
+
+  @override
+  String get applyWithdrawn => 'Ombi umeondolewa';
+
+  @override
+  String get applyStatusSubmitted => 'Umewasilisha';
+
+  @override
+  String get applyStatusUnderReview => 'Inapitiwa';
+
+  @override
+  String get applyStatusShortlisted => 'Umechaguliwa awali';
+
+  @override
+  String get applyStatusAccepted => 'Umekubaliwa';
+
+  @override
+  String get applyStatusRejected => 'Haujachaguliwa';
+
+  @override
+  String get applyStatusWithdrawn => 'Umeondoa';
+
+  @override
+  String get homeVerified => 'Majengo yaliyothibitishwa';
+
+  @override
+  String get homeVerifiedDesc => 'Documents checked by our verification team.';
+
+  @override
+  String get authForgotPasswordTitle => 'Umesahau nenosiri?';
+
+  @override
+  String get authForgotPasswordUnavailable =>
+      'Kuweka upya nenosiri hakupatikani bado kwenye programu. Tafadhali wasiliana na usaidizi.';
+
+  @override
+  String get authContinueAsGuest => 'Endelea kama mgeni';
+
+  @override
+  String get onboardingT1Title => 'Pata nyumba yako inayofuata';
+
+  @override
+  String get onboardingT1Subtitle =>
+      'Vinjari mali zilizothibitishwa zinazouzwa na kukodishwa Burundi.';
+
+  @override
+  String get onboardingT2Title => 'Tafuta kwa eneo';
+
+  @override
+  String get onboardingT2Subtitle => 'Gundua nyumba kwa mkoa, kata na mtaa.';
+
+  @override
+  String get onboardingT3Title => 'Matangazo ya kuaminika';
+
+  @override
+  String get onboardingT3Subtitle =>
+      'Kila tangazo linaonyesha hali ya uthibitishaji na ukaguzi wa nyaraka.';
+
+  @override
+  String get onboardingT4Title => 'Wasiliana na mawakala';
+
+  @override
+  String get onboardingT4Subtitle =>
+      'Wasiliana moja kwa moja na mawakala, weka ziara na uliza kwa uhakika.';
+
+  @override
+  String get onboardingSkip => 'Ruka';
+
+  @override
+  String get onboardingGetStarted => 'Anza';
+
+  @override
+  String get onboardingNext => 'Ifuatayo';
 }

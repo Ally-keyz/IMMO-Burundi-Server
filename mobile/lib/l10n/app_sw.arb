@@ -17,7 +17,7 @@
   "filterPriceRange": "Bei kati ya",
   "filterMinPrice": "Bei ya chini",
   "filterMaxPrice": "Bei ya juu",
-  "filterActiveCount": "'{'count, plural, =0'{'Hakuna vichujio'}' =1'{'Kichujio 1'}' other'{'Vichujio {count}'}''}'",
+  "filterActiveCount": "{count, plural, =0{Hakuna vichujio} =1{Kichujio 1} other{{count} vichujio}}",
   "@filterActiveCount": {
     "placeholders": {
       "count": {
@@ -30,7 +30,7 @@
   "searchNoResultsHint": "Jaribu kuondoa kichujio au kutafuta jimbo lingine.",
   "searchRecent": "Utafutaji wa hivi karibuni",
   "searchClearHistory": "Futa",
-  "searchResultsCount": "'{'count, plural, =0'{'Hakuna matokeo'}' =1'{'Matokeo 1'}' other'{'Matokeo {count}'}''}'",
+  "searchResultsCount": "{count, plural, =0{Hakuna matokeo} =1{Matokeo 1} other{{count} matokeo}}",
   "@searchResultsCount": {
     "placeholders": {
       "count": {
@@ -67,8 +67,6 @@
   "savedEmptyBody": "Bofya moyo kwenye mali ili kuihifadhi hapa.",
   "savedRequiresSignIn": "Ingia ili kuhifadhi mali",
   "savedUpdateFailed": "Imesasishwa hawezi kusasisha mali uliyohifadhi",
-  "savedAdd": "Hifadhi mali hii",
-  "savedRemove": "Ondoa kwenye zilizohifadhiwa",
   "propertyOverview": "Muhtasari",
   "propertyFeatures": "Vipengele",
   "propertyLocation": "Eneo",
@@ -311,6 +309,7 @@
   "searchAdvancedDesc": "Boresha utafutaji wako — mahali, bajeti na vyumba.",
   "searchPropertyAgent": "Tafuta mawakala",
   "searchPerson": "Tafuta watu au majengo",
+  "searchMapSearchPlaceholder": "Tafuta eneo kwenye ramani",
   "searchButton": "Tafuta",
   "searchLocation": "Mahali",
   "searchPropertyType": "Aina ya jengo",
@@ -355,25 +354,9 @@
   "propertyIsPromoted": "Imepandishwa",
   "propertyViews": "maoni",
   "propertyFavorites": "vipendwa",
-"propertyBedrooms": "vy",
+  "propertyBedrooms": "vy",
   "propertyBathrooms": "baf",
   "propertySurface": "m²",
-  "propertyBedroomsShort": "Vyumba {count}",
-  "@propertyBedroomsShort": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBedroomsShortPlural": "Vyumba {count}",
-  "@propertyBedroomsShortPlural": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBathroomsShort": "Bafu {count}",
-  "@propertyBathroomsShort": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBathroomsShortPlural": "Bafu {count}",
-  "@propertyBathroomsShortPlural": {
-    "placeholders": { "count": { "type": "String" } }
-  },
   "propertyFloors": "floors",
   "propertyParking": "parking",
   "propertyYearBuilt": "Built",
@@ -740,6 +723,11 @@
   "dashboardCopyLink": "Nakili kiungo",
   "dashboardMarkDeal": "Weka makubaliano",
   "dashboardLinkCopied": "Kiungo kimenakiliwa",
+  "dashboardMarkPaid": "Weka kama imelipwa",
+  "dashboardPaid": "Imelipwa",
+  "paidTitle": "Weka makubaliano kama yamelipwa?",
+  "paidDesc": "Thibitisha malipo yalipokelewa. Hii inarekodi malipo na kuondoa mali sokoni.",
+  "paidConfirm": "Ndiyo, weka imelipwa",
   "dashboardNoInbox": "Hakuna maombi bado",
   "dashboardNoInboxDesc": "Maombi ya ziara na ununuzi wa mali zako yataonekana hapa.",
   "bookingStatusPENDING": "Inasubiri",
@@ -756,7 +744,7 @@
   "enquiryStatusCLOSED": "Imefungwa",
   "dealAgreed": "Imefikiwa",
   "dealTitle": "Weka makubaliano yamefikiwa?",
-  "dealDesc": "Hii itafungua kutuma kiungo cha malipo kwa mwombaji.",
+  "dealDesc": "Hii inahitimisha makubaliano na kuwezesha kuweka kama imelipwa.",
   "dealConfirm": "Ndiyo, weka imefikiwa",
   "plinkStatusCREATED": "Kiungo kimetumwa",
   "plinkStatusSENT": "Kiungo kimetumwa",
@@ -938,43 +926,6 @@
   "applicationsBuyRequest": "Ombi la kununua",
   "applicationsRentApplication": "Ombi la kukodisha",
   "applicationsViewProperty": "Angalia mali",
-  "requestsTitle": "Maombi yangu",
-  "enquiriesTitle": "Maswali yangu",
-  "enquiriesEmpty": "Hakuna maswali bado",
-  "enquiriesEmptyDesc": "Maswali unayotuma kuhusu nyumba yataonekana hapa.",
-  "applicationsTitle": "Maombi yangu ya kukodisha",
-  "applicationsEmpty": "Hakuna maombi ya kukodisha bado",
-  "applicationsEmptyDesc": "Maombi ya kukodisha unayotuma yataonekana hapa.",
-  "applyNotARental": "Nyumba hii haipatikani kwa kukodisha, kwa hivyo ombi haliwezi kutuma.",
-  "validationRequired": "Sehemu hii inahitajikwa",
-  "validationNumber": "Weka namba kamili",
-  "commonError": "Hitilafu imetokea",
-  "applyFullName": "Jina kamili",
-  "applyPhone": "Namba ya simu",
-  "applyEmail": "Barua pepe",
-  "applyAddress": "Anwani ya sasa",
-  "applyOccupants": "Watu kwa jumla",
-  "applyChildren": "Watoto",
-  "applyOccupation": "Umoja",
-  "applyMoveInDate": "Tarehe ya kuhamia",
-  "applyMoveInPick": "Chagua tarehe",
-  "applyMoveInRequired": "Chagua tarehe ya kuhamia",
-  "applyAdvanceAvailable": "Naweza kulipa amana",
-  "applyAdvanceHint": "Wamiliki wengi hupota mwezi mmoja au zaidi mapema.",
-  "applyAdvanceYes": "Amana inapatikana",
-  "applyAdvanceNo": "Hakuna amana",
-  "applyReviewNotes": "Doa la wakala",
-  "applyWithdraw": "Ondoa",
-  "applyWithdrawTitle": "Ondoa ombi hili?",
-  "applyWithdrawBody": "Wakala hatazaona. Unaweza kuomba tena baadaye.",
-  "applyWithdrawConfirm": "Ondoa",
-  "applyWithdrawn": "Ombi umeondolewa",
-  "applyStatusSubmitted": "Umewasilisha",
-  "applyStatusUnderReview": "Inapitiwa",
-  "applyStatusShortlisted": "Umechaguliwa awali",
-  "applyStatusAccepted": "Umekubaliwa",
-  "applyStatusRejected": "Haujachaguliwa",
-  "applyStatusWithdrawn": "Umeondoa",
   "emptyNoRecentViews": "No recent views",
   "emptyNoRecentViewsDesc": "Properties you view will appear here.",
   "homeTagline": "Pata nyumba yako inayofuata Burundi",
@@ -996,8 +947,8 @@
   "homeFeatured": "Majengo maalumu",
   "homeRecent": "Majengo mapya",
   "homeRecentDesc": "Fresh listings published in the last 30 days.",
-  "homeVerified": "Majengo yaliyothibitishwa",
-  "homeVerifiedDesc": "Documents checked by our verification team.",
+  "homeAllProperties": "Mali yote",
+  "homeAllPropertiesDesc": "Gundua mali zote zinazopatikana kwenye IMMO BURUNDI.",
   "homePopularLocations": "Sehemu maarufu",
   "homePopularLocationsDesc": "Where property seekers look the most.",
   "homeHowItWorks": "IMMO BURUNDI inafanya kazi vipi",
@@ -1009,10 +960,13 @@
   "homeStep3Desc": "Book a visit directly from the listing.",
   "homeStep4Title": "Nunua au ukodishe",
   "homeStep4Desc": "Funga mkataba kwa usalama na wakala wa kuaminika.",
-  "heroLine1": "PATA NYUMBA",
+  "heroLine1": "NYUMBA",
   "heroLine2": "YAKO BORA",
   "heroLine3": "LEO",
   "heroWelcome": "Karibu kwenye IMMO BURUNDI — anza utafutaji wako hapa chini.",
+  "heroSearchPlaceholder": "Tafuta nyumba kwa eneo",
+  "heroForSale": "Mali ya Kuuza",
+  "heroForRent": "Ya Kukodisha",
   "heroDesc": "Tunatoa suluhisho za mali isiyohamishika zilizobinafsishwa, hukuelekeza kila hatua kwa uzoefu wa kibinafsi unaokidhi mahitaji na matarajio yako.",
   "heroStatsListings": "Mali",
   "heroStatsProvinces": "Mikoa",
@@ -1230,5 +1184,92 @@
   "legalVerificationTitle": "Taarifa ya Uthibitisho",
   "legalCookiesTitle": "Sera ya Vidakuzi",
   "legalUpdated": "Ilisasishwa mwisho",
-  "loading": "Inapakia…"
+  "loading": "Inapakia…",
+  "savedAdd": "Hifadhi mali hii",
+  "savedRemove": "Ondoa kwenye zilizohifadhiwa",
+  "propertyBedroomsShort": "Vyumba {count}",
+  "@propertyBedroomsShort": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBedroomsShortPlural": "Vyumba {count}",
+  "@propertyBedroomsShortPlural": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBathroomsShort": "Bafu {count}",
+  "@propertyBathroomsShort": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBathroomsShortPlural": "Bafu {count}",
+  "@propertyBathroomsShortPlural": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "requestsTitle": "Maombi yangu",
+  "enquiriesTitle": "Maswali yangu",
+  "enquiriesEmpty": "Hakuna maswali bado",
+  "enquiriesEmptyDesc": "Maswali unayotuma kuhusu nyumba yataonekana hapa.",
+  "applicationsTitle": "Maombi yangu ya kukodisha",
+  "applicationsEmpty": "Hakuna maombi ya kukodisha bado",
+  "applicationsEmptyDesc": "Maombi ya kukodisha unayotuma yataonekana hapa.",
+  "applyNotARental": "Nyumba hii haipatikani kwa kukodisha, kwa hivyo ombi haliwezi kutuma.",
+  "validationRequired": "Sehemu hii inahitajikwa",
+  "validationNumber": "Weka namba kamili",
+  "commonError": "Hitilafu imetokea",
+  "applyFullName": "Jina kamili",
+  "applyPhone": "Namba ya simu",
+  "applyEmail": "Barua pepe",
+  "applyAddress": "Anwani ya sasa",
+  "applyOccupants": "Watu kwa jumla",
+  "applyChildren": "Watoto",
+  "applyOccupation": "Umoja",
+  "applyMoveInDate": "Tarehe ya kuhamia",
+  "applyMoveInPick": "Chagua tarehe",
+  "applyMoveInRequired": "Chagua tarehe ya kuhamia",
+  "applyAdvanceAvailable": "Naweza kulipa amana",
+  "applyAdvanceHint": "Wamiliki wengi hupota mwezi mmoja au zaidi mapema.",
+  "applyAdvanceYes": "Amana inapatikana",
+  "applyAdvanceNo": "Hakuna amana",
+  "applyReviewNotes": "Doa la wakala",
+  "applyWithdraw": "Ondoa",
+  "applyWithdrawTitle": "Ondoa ombi hili?",
+  "applyWithdrawBody": "Wakala hatazaona. Unaweza kuomba tena baadaye.",
+  "applyWithdrawConfirm": "Ondoa",
+  "applyWithdrawn": "Ombi umeondolewa",
+  "applyStatusSubmitted": "Umewasilisha",
+  "applyStatusUnderReview": "Inapitiwa",
+  "applyStatusShortlisted": "Umechaguliwa awali",
+  "applyStatusAccepted": "Umekubaliwa",
+  "applyStatusRejected": "Haujachaguliwa",
+  "applyStatusWithdrawn": "Umeondoa",
+  "homeVerified": "Majengo yaliyothibitishwa",
+  "homeVerifiedDesc": "Documents checked by our verification team.",
+  "authForgotPasswordTitle": "Umesahau nenosiri?",
+  "authForgotPasswordUnavailable": "Kuweka upya nenosiri hakupatikani bado kwenye programu. Tafadhali wasiliana na usaidizi.",
+  "authContinueAsGuest": "Endelea kama mgeni",
+  "onboardingT1Title": "Pata nyumba yako inayofuata",
+  "onboardingT1Subtitle": "Vinjari mali zilizothibitishwa zinazouzwa na kukodishwa Burundi.",
+  "onboardingT2Title": "Tafuta kwa eneo",
+  "onboardingT2Subtitle": "Gundua nyumba kwa mkoa, kata na mtaa.",
+  "onboardingT3Title": "Matangazo ya kuaminika",
+  "onboardingT3Subtitle": "Kila tangazo linaonyesha hali ya uthibitishaji na ukaguzi wa nyaraka.",
+  "onboardingT4Title": "Wasiliana na mawakala",
+  "onboardingT4Subtitle": "Wasiliana moja kwa moja na mawakala, weka ziara na uliza kwa uhakika.",
+  "onboardingSkip": "Ruka",
+  "onboardingGetStarted": "Anza",
+  "onboardingNext": "Ifuatayo"
 }

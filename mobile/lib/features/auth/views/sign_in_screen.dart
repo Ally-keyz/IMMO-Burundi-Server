@@ -2,22 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/responsive.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/msisdn.dart';
-import '../../../core/widgets/app_buttons.dart';
-import '../../../core/widgets/app_fields.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/auth_controller.dart';
 import '../data/auth_return_path.dart';
+import '../widgets/auth_widgets.dart';
 
-/// Sign in.
+/// Sign in, styled exactly like the Wizzo marketplace login screen.
 ///
 /// One field accepts either a phone number or an email address, because the API
-/// resolves the identifier itself (`POST /auth/login` takes `identifier`) and
-/// the website behaves the same way. Two tabs would mean the same endpoint
-/// called two different ways for no gain.
+/// resolves the identifier itself (`POST /auth/login` takes `identifier`).
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key, this.from});
 
@@ -58,9 +53,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       final bool valid = RegExp(
         r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
       ).hasMatch(identifierText);
-      // No dedicated "invalid email" string exists in the site's translations,
-      // so compose one from the label plus the shared "required" word. That
-      // keeps it localised without inventing a key the export script would wipe.
       identifierError = valid ? '' : '${l10n.authEmail} ${l10n.commonRequired}';
     } else {
       identifierError = isValidBurundiMsisdn(identifierText)
@@ -101,135 +93,161 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// The API has no reset endpoint and the website has no reset page, so the
+  /// link explains instead of leading to a dead screen.
+  void _showForgotPasswordInfo() {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: ResponsiveScrollView(
-          children: <Widget>[
-            Text(l10n.authWelcomeBack, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.authLogInSubtitle,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            AppTextField(
-              controller: _identifier,
-              label: '${l10n.authPhone} / ${l10n.authEmail}',
-              hint:
-                  '${l10n.authPhonePlaceholder} / ${l10n.authEmailPlaceholder}',
-              prefixIcon: Icons.alternate_email_rounded,
-              textInputAction: TextInputAction.next,
-              errorText: _identifierError,
-              onChanged: (_) => setState(() => _formError = null),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            PasswordField(
-              controller: _password,
-              label: l10n.authPassword,
-              hint: l10n.authPasswordPlaceholder,
-              errorText: _passwordError,
-              onSubmitted: (_) => _submit(),
-            ),
-            if (_formError != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.lg),
-              _ErrorBanner(message: _formError!),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            AppButton.primary(
-              label: l10n.authLogin,
-              loading: _busy,
-              onPressed: _submit,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            // Flexible on the text so a long translation wraps instead of pushing the
-            // link off the edge; the row is only as wide as it needs to be, so
-            // it centres as a pair.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Flexible(
-                  child: Text(
-                    l10n.authNoAccount,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-                TextButton(
-                  // Registration has to end up in the same place sign-in does,
-                  // or the applicant loses the form they were sent here for.
-                  onPressed: () {
-                    final String? from = authReturnPath(widget.from);
-                    context.push(
-                      from == null
-                          ? '/auth/sign-up'
-                          : '/auth/sign-up?from=${Uri.encodeQueryComponent(from)}',
-                    );
-                  },
-                  child: Text(l10n.authRegister),
-                ),
-              ],
-            ),
-            // No "forgot password" link: the API has no reset endpoint, and a
-            // dead link on the primary sign-in screen is worse than none.
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Inline API error. The server's `message` is already localised per request
-/// language, so it is shown verbatim.
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(
-            Icons.error_outline_rounded,
-            size: 18,
-            color: theme.colorScheme.onErrorContainer,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
-              ),
-            ),
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(l10n.authForgotPasswordTitle),
+        content: Text(l10n.authForgotPasswordUnavailable),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonClose),
           ),
         ],
       ),
     );
   }
-}
 
-/// Public so the sign-up and setup screens reuse the same styling.
-class AuthErrorBanner extends StatelessWidget {
-  const AuthErrorBanner({required this.message, super.key});
-
-  final String message;
+  void _goToSignUp() {
+    final String? from = authReturnPath(widget.from);
+    context.push(
+      from == null
+          ? '/auth/sign-up'
+          : '/auth/sign-up?from=${Uri.encodeQueryComponent(from)}',
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => _ErrorBanner(message: message);
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Theme(
+      data: wizzoAuthTheme(context),
+      child: Scaffold(
+        body: SafeArea(
+          child: Stack(
+            children: <Widget>[
+              Center(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 24,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            onPressed: () => context.go('/landing'),
+                            icon: const Icon(Icons.arrow_back),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          l10n.authWelcomeBack,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.authLogInSubtitle,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        WizzoAuthField(
+                          controller: _identifier,
+                          label: '${l10n.authPhone} / ${l10n.authEmail}',
+                          hint:
+                              '${l10n.authPhonePlaceholder} / ${l10n.authEmailPlaceholder}',
+                          prefixIcon: Icons.alternate_email,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          error: _identifierError,
+                          onChanged: (_) => setState(() => _formError = null),
+                        ),
+                        const SizedBox(height: 16),
+                        WizzoAuthField(
+                          controller: _password,
+                          label: l10n.authPassword,
+                          hint: l10n.authPasswordPlaceholder,
+                          obscure: true,
+                          obscureToggle: true,
+                          prefixIcon: Icons.lock_outline,
+                          textInputAction: TextInputAction.done,
+                          error: _passwordError,
+                          onSubmitted: (_) => _submit(),
+                        ),
+                        if (_formError != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          WizzoAuthError(message: _formError!),
+                        ],
+                        const SizedBox(height: 24),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _showForgotPasswordInfo,
+                            child: Text(l10n.authForgotPassword),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 52,
+                          child: FilledButton(
+                            onPressed: _busy ? null : _submit,
+                            child: _busy
+                                ? const AuthInlineLoader()
+                                : Text(l10n.authLogin),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Text(
+                              l10n.authNoAccount,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _goToSignUp,
+                              child: Text(l10n.authCreateAccount),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 52,
+                          child: OutlinedButton(
+                            onPressed: () => context.go('/home'),
+                            child: Text(l10n.authContinueAsGuest),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned(top: 16, right: 20, child: ImmoAppMark()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

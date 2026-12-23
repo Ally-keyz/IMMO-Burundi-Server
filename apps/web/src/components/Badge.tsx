@@ -7,7 +7,7 @@ const VARIANT_STYLES: Record<BadgeVariant, string> = {
   partial: 'bg-partial/10 text-partial',
   'not-verified': 'bg-notVerified/10 text-notVerified',
   featured: 'bg-accent text-ink',
-  new: 'bg-ink text-white',
+  new: 'bg-accent text-ink',
   'for-sale': 'bg-teal-600 text-white',
   'for-rent': 'bg-orange-500 text-white',
   neutral: 'bg-gray-100 text-gray-600',

@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/responsive.dart';
 import '../../../core/models/enums.dart';
 import '../../../core/models/geo.dart';
 import '../../../core/models/paginated.dart';
@@ -14,6 +15,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/dio_provider.dart';
 import '../../../core/network/endpoints/properties_api.dart';
 import '../../../core/storage/prefs_store.dart';
+import '../../../core/utils/mapbox.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/data/geo_references.dart';
@@ -215,6 +217,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           decoration: InputDecoration(
             hintText: l10n.navSearch,
             border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            errorBorder: InputBorder.none,
+            focusedErrorBorder: InputBorder.none,
+            filled: false,
             suffixIcon: hasQuery
                 ? IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),
@@ -281,7 +289,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
     }
 
-    final int columns = Breakpoints.feedColumns(context);
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final double cardWidth =
+        (screenWidth - AppSpacing.pageMargin * 2 - AppSpacing.md) / 2;
+    final double cardExtent = cardWidth / (3 / 4) + 100;
 
     return CustomScrollView(
       slivers: <Widget>[
@@ -290,6 +301,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,
               AppSpacing.md,
+              AppSpacing.pageMargin,
+              AppSpacing.md,
+            ),
+            child: SizedBox(
+              height: 260,
+              child: _SearchMap(
+                properties: _results,
+                query: _controller.text.trim(),
+                onSearch: (String value) {
+                  _controller.text = value;
+                  _search();
+                },
+              ),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageMargin,
+              0,
               AppSpacing.pageMargin,
               0,
             ),
@@ -301,38 +333,247 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
         ),
-        if (columns <= 1)
-          SliverPadding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-            sliver: SliverList.separated(
-              itemCount: _results.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-              itemBuilder: (BuildContext context, int index) => Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.pageMargin,
-                ),
-                child: PropertyCard(property: _results[index]),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageMargin,
+            AppSpacing.md,
+            AppSpacing.pageMargin,
+            AppSpacing.huge,
+          ),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: AppSpacing.lg,
+              crossAxisSpacing: AppSpacing.md,
+              mainAxisExtent: cardExtent,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (BuildContext context, int index) =>
+                  PropertyCard(property: _results[index]),
+              childCount: _results.length,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Mapbox results map with a rectangular location search input on top.
+class _SearchMap extends StatefulWidget {
+  const _SearchMap({
+    required this.properties,
+    required this.query,
+    required this.onSearch,
+  });
+
+  final List<PropertySummary> properties;
+  final String query;
+  final ValueChanged<String> onSearch;
+
+  @override
+  State<_SearchMap> createState() => _SearchMapState();
+}
+
+class _SearchMapState extends State<_SearchMap> {
+  final MapController _map = MapController();
+  late final TextEditingController _searchController = TextEditingController(
+    text: widget.query,
+  );
+  LatLng? _searchedCenter;
+
+  @override
+  void initState() {
+    super.initState();
+    _locateQuery();
+    _centerOnFirstResult();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SearchMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.query != widget.query) {
+      _searchController.text = widget.query;
+      _locateQuery();
+    }
+    if (oldWidget.properties != widget.properties) {
+      _centerOnFirstResult();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _centerOnFirstResult() {
+    if (widget.query.trim().isNotEmpty) return;
+    for (final PropertySummary property in widget.properties) {
+      final PropertyLocation loc = property.location;
+      final double? lat = loc.latitude;
+      final double? lng = loc.longitude;
+      if (loc.hasCoordinates && lat != null && lng != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _map.move(LatLng(lat, lng), 12);
+        });
+        break;
+      }
+    }
+  }
+
+  Future<void> _locateQuery() async {
+    final String q = widget.query.trim();
+    if (q.isEmpty) return;
+    final GeocodePlace? place = await geocodePlace(q);
+    if (!mounted || place == null) return;
+    setState(() => _searchedCenter = place.center);
+    _map.move(place.center, 13);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette p = AppPalette.of(context);
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final List<Marker> markers = <Marker>[
+      for (final PropertySummary property in widget.properties)
+        if (property.location.hasCoordinates &&
+            property.location.latitude != null &&
+            property.location.longitude != null)
+          Marker(
+            point: LatLng(
+              property.location.latitude!,
+              property.location.longitude!,
+            ),
+            width: 34,
+            height: 34,
+            child: const Icon(
+              Icons.location_on_rounded,
+              size: 32,
+              color: AppColors.brand,
+            ),
+          ),
+      if (_searchedCenter != null)
+        Marker(
+          point: _searchedCenter!,
+          width: 40,
+          height: 40,
+          child: const Icon(
+            Icons.place_rounded,
+            size: 38,
+            color: AppColors.accent,
+          ),
+        ),
+    ];
+
+    return ClipRRect(
+      borderRadius: AppRadii.brMd,
+      child: Stack(
+        children: <Widget>[
+          FlutterMap(
+            mapController: _map,
+            options: const MapOptions(
+              initialCenter: MapboxConfig.defaultCenter,
+              initialZoom: 11,
+              interactionOptions: InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
               ),
             ),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.huge),
-            sliver: SliverGrid(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisSpacing: AppSpacing.md,
-                crossAxisSpacing: AppSpacing.md,
-                mainAxisExtent: ResponsiveCenter.propertyCardHeight,
+            children: <Widget>[
+              TileLayer(
+                urlTemplate: MapboxConfig.tileUrl(dark: dark),
+                userAgentPackageName: 'bi.immoburundi.immoburundi',
+                maxZoom: 19,
               ),
-              delegate: SliverChildBuilderDelegate(
-                (BuildContext context, int index) =>
-                    PropertyCard(property: _results[index]),
-                childCount: _results.length,
+              if (markers.isNotEmpty) MarkerLayer(markers: markers),
+            ],
+          ),
+          // Rectangular location input over the map.
+          Positioned(
+            left: AppSpacing.sm,
+            right: AppSpacing.sm,
+            top: AppSpacing.sm,
+            child: Material(
+              color: p.surface,
+              elevation: 4,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: p.border),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: p.textSecondary,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: widget.onSearch,
+                        decoration: InputDecoration(
+                          hintText: l10n.searchMapSearchPlaceholder,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          hintStyle: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: p.textSecondary),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () =>
+                          widget.onSearch(_searchController.text.trim()),
+                      tooltip: l10n.commonSearch,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 34,
+                        height: 34,
+                      ),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-      ],
+          Positioned(
+            right: 6,
+            bottom: 4,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(
+                  '© Mapbox © OpenStreetMap',
+                  style: TextStyle(fontSize: 9, color: Colors.black87),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -359,6 +600,7 @@ class _SortRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: AppChip(
+                dark: true,
                 label: option.label(l10n),
                 selected: option == sort,
                 onTap: () => onChanged(option),
@@ -531,6 +773,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             children: <Widget>[
               for (final ListingType value in ListingType.values)
                 AppChip(
+                  dark: true,
                   label: value.label(l10n),
                   selected: _listing == value,
                   onTap: () => setState(
@@ -547,6 +790,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             children: <Widget>[
               for (final PropertyType value in PropertyType.values)
                 AppChip(
+                  dark: true,
                   label: value.label(l10n),
                   selected: _type == value,
                   onTap: () =>
@@ -562,6 +806,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             children: <Widget>[
               for (final VerificationStatus value in VerificationStatus.values)
                 AppChip(
+                  dark: true,
                   label: value.label(l10n),
                   selected: _verification == value,
                   onTap: () => setState(
@@ -610,6 +855,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             children: <Widget>[
               for (final int value in const <int>[1, 2, 3, 4, 5])
                 AppChip(
+                  dark: true,
                   label: '$value+',
                   selected: _minBedrooms == value,
                   onTap: () => setState(

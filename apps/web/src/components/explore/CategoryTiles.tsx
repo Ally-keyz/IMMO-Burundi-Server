@@ -75,8 +75,14 @@ export default function CategoryTiles({ tiles, activeId, className = '', ariaLab
               role="option"
               aria-selected={isActive}
               onClick={tile.onClick}
-              className={`group relative flex h-10 min-w-[155px] shrink-0 snap-start items-center justify-center overflow-hidden rounded-tile px-10 text-ui font-bold text-white transition-colors duration-200 focus-visible:outline-none md:h-11 desktop:h-12 ${
-                kind === 'accent' ? 'bg-tileaccent' : kind === 'navy' ? 'bg-tilenavy' : kind === 'ink' ? 'bg-gray-950' : 'bg-gray-200'
+              className={`group relative flex h-10 min-w-[155px] shrink-0 snap-start items-center justify-center overflow-hidden rounded-tile px-10 text-ui font-bold transition-colors duration-200 focus-visible:outline-none md:h-11 desktop:h-12 ${
+                kind === 'accent'
+                  ? 'bg-tileaccent text-white'
+                  : kind === 'navy'
+                    ? 'bg-tilenavy text-white'
+                    : kind === 'ink'
+                      ? 'bg-accent text-white'
+                      : 'bg-gray-200 text-white'
               }`}
               style={kind === 'photo' ? { maxWidth: 300 } : undefined}
             >

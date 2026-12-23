@@ -17,7 +17,7 @@
   "filterPriceRange": "Fourchette de prix",
   "filterMinPrice": "Prix min",
   "filterMaxPrice": "Prix max",
-  "filterActiveCount": "'{'count, plural, =0'{'Aucun filtre'}' =1'{'1 filtre'}' other'{'{count} filtres'}''}'",
+  "filterActiveCount": "{count, plural, =0{Aucun filtre} =1{1 filtre} other{{count} filtres}}",
   "@filterActiveCount": {
     "placeholders": {
       "count": {
@@ -30,7 +30,7 @@
   "searchNoResultsHint": "Essayez de retirer un filtre ou de chercher une autre commune.",
   "searchRecent": "Recherches récentes",
   "searchClearHistory": "Effacer",
-  "searchResultsCount": "'{'count, plural, =0'{'Aucun résultat'}' =1'{'1 résultat'}' other'{'{count} résultats'}''}'",
+  "searchResultsCount": "{count, plural, =0{Aucun résultat} =1{1 résultat} other{{count} résultats}}",
   "@searchResultsCount": {
     "placeholders": {
       "count": {
@@ -67,8 +67,6 @@
   "savedEmptyBody": "Touchez le cœur sur un bien pour le retrouver ici.",
   "savedRequiresSignIn": "Connectez-vous pour enregistrer des biens",
   "savedUpdateFailed": "Impossible de mettre à jour vos biens enregistrés",
-  "savedAdd": "Enregistrer ce bien",
-  "savedRemove": "Retirer des enregistrés",
   "propertyOverview": "Aperçu",
   "propertyFeatures": "Caractéristiques",
   "propertyLocation": "Localisation",
@@ -311,6 +309,7 @@
   "searchAdvancedDesc": "Affinez votre recherche — lieu, budget et chambres.",
   "searchPropertyAgent": "Rechercher des agents",
   "searchPerson": "Rechercher des personnes ou des biens",
+  "searchMapSearchPlaceholder": "Rechercher un lieu sur la carte",
   "searchButton": "Rechercher",
   "searchLocation": "Localité",
   "searchPropertyType": "Type de bien",
@@ -355,25 +354,9 @@
   "propertyIsPromoted": "Promu",
   "propertyViews": "vues",
   "propertyFavorites": "favoris",
-"propertyBedrooms": "ch",
+  "propertyBedrooms": "ch",
   "propertyBathrooms": "sdb",
   "propertySurface": "m²",
-  "propertyBedroomsShort": "{count} chambre",
-  "@propertyBedroomsShort": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBedroomsShortPlural": "{count} chambres",
-  "@propertyBedroomsShortPlural": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBathroomsShort": "{count} salle de bain",
-  "@propertyBathroomsShort": {
-    "placeholders": { "count": { "type": "String" } }
-  },
-  "propertyBathroomsShortPlural": "{count} salles de bain",
-  "@propertyBathroomsShortPlural": {
-    "placeholders": { "count": { "type": "String" } }
-  },
   "propertyFloors": "étages",
   "propertyParking": "places",
   "propertyYearBuilt": "Construit",
@@ -740,6 +723,11 @@
   "dashboardCopyLink": "Copier le lien",
   "dashboardMarkDeal": "Marquer accord conclu",
   "dashboardLinkCopied": "Lien copié dans le presse-papiers",
+  "dashboardMarkPaid": "Marquer comme payé",
+  "dashboardPaid": "Payé",
+  "paidTitle": "Marquer l''accord comme payé ?",
+  "paidDesc": "Confirmez que le paiement a été reçu. Cela enregistre le paiement et retire le bien du marché.",
+  "paidConfirm": "Oui, marquer payé",
   "dashboardNoInbox": "Aucune demande",
   "dashboardNoInboxDesc": "Les demandes de visite et d''achat pour vos biens apparaîtront ici.",
   "bookingStatusPENDING": "En attente",
@@ -756,7 +744,7 @@
   "enquiryStatusCLOSED": "Fermée",
   "dealAgreed": "Conclu",
   "dealTitle": "Marquer l''accord comme conclu ?",
-  "dealDesc": "Cela permettra d''envoyer un lien de paiement au demandeur.",
+  "dealDesc": "Cela conclut l''accord et permet de le marquer comme payé.",
   "dealConfirm": "Oui, marquer conclu",
   "plinkStatusCREATED": "Lien envoyé",
   "plinkStatusSENT": "Lien envoyé",
@@ -938,43 +926,6 @@
   "applicationsBuyRequest": "Demande d’achat",
   "applicationsRentApplication": "Candidature de location",
   "applicationsViewProperty": "Voir le bien",
-  "requestsTitle": "Mes demandes",
-  "enquiriesTitle": "Mes demandes d''information",
-  "enquiriesEmpty": "Aucune demande d''information",
-  "enquiriesEmptyDesc": "Les demandes que vous envoyez sur un bien apparaîtront ici.",
-  "applicationsTitle": "Mes candidatures",
-  "applicationsEmpty": "Aucune candidature",
-  "applicationsEmptyDesc": "Les candidatures de location que vous envoyez apparaîtront ici.",
-  "applyNotARental": "Ce bien n''est pas disponible à la location, la candidature ne peut pas être envoyée.",
-  "validationRequired": "Ce champ est obligatoire",
-  "validationNumber": "Saisissez un nombre entier",
-  "commonError": "Une erreur est survenue",
-  "applyFullName": "Nom complet",
-  "applyPhone": "Numéro de téléphone",
-  "applyEmail": "Adresse e-mail",
-  "applyAddress": "Adresse actuelle",
-  "applyOccupants": "Personnes au total",
-  "applyChildren": "Enfants",
-  "applyOccupation": "Profession",
-  "applyMoveInDate": "Date d''entrée",
-  "applyMoveInPick": "Choisir une date",
-  "applyMoveInRequired": "Choisissez une date d''entrée",
-  "applyAdvanceAvailable": "Je peux payer l''avance",
-  "applyAdvanceHint": "La plupart desPropriétaires demandent un ou plusieurs mois d''avance.",
-  "applyAdvanceYes": "Avance disponible",
-  "applyAdvanceNo": "Aucune avance disponible",
-  "applyReviewNotes": "Note de l''''agent",
-  "applyWithdraw": "Retirer",
-  "applyWithdrawTitle": "Retirer cette demande ?",
-  "applyWithdrawBody": "L''''agent ne la verra plus. Vous pourrez postuler à nouveau plus tard.",
-  "applyWithdrawConfirm": "Retirer",
-  "applyWithdrawn": "Demande retirée",
-  "applyStatusSubmitted": "Envoyée",
-  "applyStatusUnderReview": "En cours d''''examen",
-  "applyStatusShortlisted": "Présélectionnée",
-  "applyStatusAccepted": "Acceptée",
-  "applyStatusRejected": "Non retenue",
-  "applyStatusWithdrawn": "Retirée",
   "emptyNoRecentViews": "Aucune vue récente",
   "emptyNoRecentViewsDesc": "Properties you view will appear here.",
   "homeTagline": "Trouvez votre prochain bien au Burundi",
@@ -996,8 +947,8 @@
   "homeFeatured": "Biens en vedette",
   "homeRecent": "Nouveautés",
   "homeRecentDesc": "Fresh listings published in the last 30 days.",
-  "homeVerified": "Biens vérifiés",
-  "homeVerifiedDesc": "Documents checked by our verification team.",
+  "homeAllProperties": "Tous les biens",
+  "homeAllPropertiesDesc": "Découvrez tous les biens disponibles sur IMMO BURUNDI.",
   "homePopularLocations": "Localités populaires",
   "homePopularLocationsDesc": "Where property seekers look the most.",
   "homeHowItWorks": "Comment IMMO BURUNDI fonctionne",
@@ -1009,10 +960,13 @@
   "homeStep3Desc": "Réservez une visite directement depuis l’annonce.",
   "homeStep4Title": "Acheter ou louer",
   "homeStep4Desc": "Concluez en toute sécurité avec un agent de confiance.",
-  "heroLine1": "TROUVEZ VOTRE",
+  "heroLine1": "VOTRE",
   "heroLine2": "MAISON PARFAITE",
   "heroLine3": "AUJOURD''HUI",
   "heroWelcome": "Bienvenue chez IMMO BURUNDI — lancez votre recherche ci-dessous.",
+  "heroSearchPlaceholder": "Rechercher une maison par localisation",
+  "heroForSale": "Bien à vendre",
+  "heroForRent": "À louer",
   "heroDesc": "Nous proposons des solutions immobilières sur mesure, vous guidant à chaque étape avec des expériences personnalisées qui répondent à vos besoins et aspirations.",
   "heroStatsListings": "Annonces",
   "heroStatsProvinces": "Provinces",
@@ -1230,5 +1184,92 @@
   "legalVerificationTitle": "Avis de vérification",
   "legalCookiesTitle": "Politique de cookies",
   "legalUpdated": "Dernière mise à jour",
-  "loading": "Chargement…"
+  "loading": "Chargement…",
+  "savedAdd": "Enregistrer ce bien",
+  "savedRemove": "Retirer des enregistrés",
+  "propertyBedroomsShort": "{count} chambre",
+  "@propertyBedroomsShort": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBedroomsShortPlural": "{count} chambres",
+  "@propertyBedroomsShortPlural": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBathroomsShort": "{count} salle de bain",
+  "@propertyBathroomsShort": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "propertyBathroomsShortPlural": "{count} salles de bain",
+  "@propertyBathroomsShortPlural": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "requestsTitle": "Mes demandes",
+  "enquiriesTitle": "Mes demandes d''information",
+  "enquiriesEmpty": "Aucune demande d''information",
+  "enquiriesEmptyDesc": "Les demandes que vous envoyez sur un bien apparaîtront ici.",
+  "applicationsTitle": "Mes candidatures",
+  "applicationsEmpty": "Aucune candidature",
+  "applicationsEmptyDesc": "Les candidatures de location que vous envoyez apparaîtront ici.",
+  "applyNotARental": "Ce bien n''est pas disponible à la location, la candidature ne peut pas être envoyée.",
+  "validationRequired": "Ce champ est obligatoire",
+  "validationNumber": "Saisissez un nombre entier",
+  "commonError": "Une erreur est survenue",
+  "applyFullName": "Nom complet",
+  "applyPhone": "Numéro de téléphone",
+  "applyEmail": "Adresse e-mail",
+  "applyAddress": "Adresse actuelle",
+  "applyOccupants": "Personnes au total",
+  "applyChildren": "Enfants",
+  "applyOccupation": "Profession",
+  "applyMoveInDate": "Date d''entrée",
+  "applyMoveInPick": "Choisir une date",
+  "applyMoveInRequired": "Choisissez une date d''entrée",
+  "applyAdvanceAvailable": "Je peux payer l''avance",
+  "applyAdvanceHint": "La plupart desPropriétaires demandent un ou plusieurs mois d''avance.",
+  "applyAdvanceYes": "Avance disponible",
+  "applyAdvanceNo": "Aucune avance disponible",
+  "applyReviewNotes": "Note de l''''agent",
+  "applyWithdraw": "Retirer",
+  "applyWithdrawTitle": "Retirer cette demande ?",
+  "applyWithdrawBody": "L''''agent ne la verra plus. Vous pourrez postuler à nouveau plus tard.",
+  "applyWithdrawConfirm": "Retirer",
+  "applyWithdrawn": "Demande retirée",
+  "applyStatusSubmitted": "Envoyée",
+  "applyStatusUnderReview": "En cours d''''examen",
+  "applyStatusShortlisted": "Présélectionnée",
+  "applyStatusAccepted": "Acceptée",
+  "applyStatusRejected": "Non retenue",
+  "applyStatusWithdrawn": "Retirée",
+  "homeVerified": "Biens vérifiés",
+  "homeVerifiedDesc": "Documents checked by our verification team.",
+  "authForgotPasswordTitle": "Mot de passe oublié ?",
+  "authForgotPasswordUnavailable": "La réinitialisation du mot de passe n'est pas encore disponible dans l'application. Veuillez contacter le support.",
+  "authContinueAsGuest": "Continuer en tant qu’invité",
+  "onboardingT1Title": "Trouvez votre prochain bien",
+  "onboardingT1Subtitle": "Parcourez des biens vérifiés à vendre et à louer au Burundi.",
+  "onboardingT2Title": "Rechercher par localisation",
+  "onboardingT2Subtitle": "Explorez les biens par province, commune et quartier.",
+  "onboardingT3Title": "Annonces fiables",
+  "onboardingT3Subtitle": "Chaque annonce indique son statut de vérification et les documents contrôlés.",
+  "onboardingT4Title": "Contactez les agents",
+  "onboardingT4Subtitle": "Contactez directement les agents, réservez des visites et renseignez-vous en confiance.",
+  "onboardingSkip": "Passer",
+  "onboardingGetStarted": "Commencer",
+  "onboardingNext": "Suivant"
 }

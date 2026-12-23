@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:immoburundi/core/models/user.dart';
+import 'package:immoburundi/core/network/api_exception.dart';
 import 'package:immoburundi/core/network/dio_provider.dart';
 import 'package:immoburundi/core/storage/secure_token_store.dart';
 import 'package:immoburundi/features/auth/data/auth_controller.dart';
@@ -247,10 +248,43 @@ void main() {
         container
             .read(authControllerProvider.notifier)
             .signIn(identifier: '79111001', password: 'wrong'),
-        throwsA(isA<Exception>()),
+        throwsA(isA<ApiException>()),
       );
       expect(container.read(authControllerProvider), isA<AuthSignedOut>());
       expect(container.read(secureTokenStoreProvider).hasSession, isFalse);
+    });
+  });
+
+  group('register', () {
+    test('surfaces the API error as an ApiException, not a DioException', () async {
+      final FakeAdapter adapter = FakeAdapter();
+      adapter.reply(
+        'POST',
+        '/auth/register',
+        FakeReply.error(409, 'PHONE_TAKEN', 'This phone number is taken'),
+      );
+      final ProviderContainer container = await signedOutContainer(
+        adapter: adapter,
+      );
+      addTearDown(container.dispose);
+
+      await expectLater(
+        container.read(authControllerProvider.notifier).register(
+              firstName: 'Aline',
+              lastName: 'Umutenda',
+              phone: '79111001',
+              email: 'aline@example.com',
+              password: 'secret123',
+            ),
+        throwsA(
+          isA<ApiException>().having(
+            (ApiException e) => e.code,
+            'code',
+            ApiException.phoneTaken,
+          ),
+        ),
+      );
+      expect(container.read(authControllerProvider), isA<AuthSignedOut>());
     });
   });
 

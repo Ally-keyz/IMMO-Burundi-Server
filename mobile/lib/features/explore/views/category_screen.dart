@@ -25,14 +25,15 @@ class CategoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool featured = category == 'featured';
     final List<String> parts = category.split('-');
-    final ListingType? listing = ListingType.tryParse(parts.first);
-    final PropertyType? type = parts.length < 2
+    final ListingType? listing = featured ? null : ListingType.tryParse(parts.first);
+    final PropertyType? type = featured || parts.length < 2
         ? null
         : PropertyType.tryParse(parts[1]);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_title(l10n, listing, type))),
+      appBar: AppBar(title: Text(_title(l10n, listing, type, featured: featured))),
       body: PropertyFeed(
         // Without this an empty category renders a blank scroll view, which
         // reads as a broken screen rather than an honest "nothing here yet".
@@ -50,6 +51,7 @@ class CategoryScreen extends ConsumerWidget {
                 PropertyQuery(
                   listingType: listing,
                   propertyType: type,
+                  featuredOnly: featured ? true : null,
                   page: page,
                 ),
               );
@@ -64,8 +66,10 @@ class CategoryScreen extends ConsumerWidget {
   String _title(
     AppLocalizations l10n,
     ListingType? listing,
-    PropertyType? type,
-  ) {
+    PropertyType? type, {
+    bool featured = false,
+  }) {
+    if (featured) return l10n.navFeatured;
     if (type != null && listing != null) {
       return '${type.label(l10n)} · ${listing.label(l10n)}';
     }

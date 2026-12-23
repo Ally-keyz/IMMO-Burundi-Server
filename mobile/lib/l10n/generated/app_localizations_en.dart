@@ -61,7 +61,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String filterActiveCount(num count) {
-    return '{count, plural, =0{No filters} =1{1 filter} other{$count filters}\'}';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filters',
+      one: '1 filter',
+      zero: 'No filters',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -83,7 +90,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String searchResultsCount(num count) {
-    return '{count, plural, =0{No results} =1{1 result} other{$count results}\'}';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+      zero: 'No results',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -172,12 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedUpdateFailed => 'Could not update your saved properties';
-
-  @override
-  String get savedAdd => 'Save this property';
-
-  @override
-  String get savedRemove => 'Remove from saved';
 
   @override
   String get propertyOverview => 'Overview';
@@ -897,6 +905,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchPerson => 'Search people or properties';
 
   @override
+  String get searchMapSearchPlaceholder => 'Search a location on the map';
+
+  @override
   String get searchButton => 'Search';
 
   @override
@@ -1037,26 +1048,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get propertySurface => 'm²';
-
-  @override
-  String propertyBedroomsShort(String count) {
-    return '$count bedroom';
-  }
-
-  @override
-  String propertyBedroomsShortPlural(String count) {
-    return '$count bedrooms';
-  }
-
-  @override
-  String propertyBathroomsShort(String count) {
-    return '$count bathroom';
-  }
-
-  @override
-  String propertyBathroomsShortPlural(String count) {
-    return '$count bathrooms';
-  }
 
   @override
   String get propertyFloors => 'floors';
@@ -1962,6 +1953,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardLinkCopied => 'Link copied to clipboard';
 
   @override
+  String get dashboardMarkPaid => 'Mark as paid';
+
+  @override
+  String get dashboardPaid => 'Paid';
+
+  @override
+  String get paidTitle => 'Mark deal as paid?';
+
+  @override
+  String get paidDesc =>
+      'Confirm the payment was received. This records the payment and takes the property off the market.';
+
+  @override
+  String get paidConfirm => 'Yes, mark paid';
+
+  @override
   String get dashboardNoInbox => 'No requests yet';
 
   @override
@@ -2011,8 +2018,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dealTitle => 'Mark deal as agreed?';
 
   @override
-  String get dealDesc =>
-      'This unlocks sending a payment link to the requester.';
+  String get dealDesc => 'This closes the deal and unlocks marking it as paid.';
 
   @override
   String get dealConfirm => 'Yes, mark agreed';
@@ -2467,122 +2473,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get applicationsViewProperty => 'View property';
 
   @override
-  String get requestsTitle => 'My requests';
-
-  @override
-  String get enquiriesTitle => 'My enquiries';
-
-  @override
-  String get enquiriesEmpty => 'No enquiries yet';
-
-  @override
-  String get enquiriesEmptyDesc =>
-      'Enquiries you send about a property will appear here.';
-
-  @override
-  String get applicationsTitle => 'My applications';
-
-  @override
-  String get applicationsEmpty => 'No applications yet';
-
-  @override
-  String get applicationsEmptyDesc =>
-      'Rental applications you send will appear here.';
-
-  @override
-  String get applyNotARental =>
-      'This property is not available for rent, so an application cannot be sent.';
-
-  @override
-  String get validationRequired => 'This field is required';
-
-  @override
-  String get validationNumber => 'Enter a whole number';
-
-  @override
-  String get commonError => 'Something went wrong';
-
-  @override
-  String get applyFullName => 'Full name';
-
-  @override
-  String get applyPhone => 'Phone number';
-
-  @override
-  String get applyEmail => 'Email';
-
-  @override
-  String get applyAddress => 'Current address';
-
-  @override
-  String get applyOccupants => 'People in total';
-
-  @override
-  String get applyChildren => 'Children';
-
-  @override
-  String get applyOccupation => 'Occupation';
-
-  @override
-  String get applyMoveInDate => 'Move-in date';
-
-  @override
-  String get applyMoveInPick => 'Choose a date';
-
-  @override
-  String get applyMoveInRequired => 'Choose a move-in date';
-
-  @override
-  String get applyAdvanceAvailable => 'I can pay the advance';
-
-  @override
-  String get applyAdvanceHint =>
-      'Most landlords ask for one or more months up front.';
-
-  @override
-  String get applyAdvanceYes => 'Advance available';
-
-  @override
-  String get applyAdvanceNo => 'No advance available';
-
-  @override
-  String get applyReviewNotes => 'Agent\'\'s note';
-
-  @override
-  String get applyWithdraw => 'Withdraw';
-
-  @override
-  String get applyWithdrawTitle => 'Withdraw this application?';
-
-  @override
-  String get applyWithdrawBody =>
-      'The agent will no longer see it. You can apply again later.';
-
-  @override
-  String get applyWithdrawConfirm => 'Withdraw';
-
-  @override
-  String get applyWithdrawn => 'Application withdrawn';
-
-  @override
-  String get applyStatusSubmitted => 'Submitted';
-
-  @override
-  String get applyStatusUnderReview => 'Under review';
-
-  @override
-  String get applyStatusShortlisted => 'Shortlisted';
-
-  @override
-  String get applyStatusAccepted => 'Accepted';
-
-  @override
-  String get applyStatusRejected => 'Not accepted';
-
-  @override
-  String get applyStatusWithdrawn => 'Withdrawn';
-
-  @override
   String get emptyNoRecentViews => 'No recent views';
 
   @override
@@ -2649,10 +2539,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeRecentDesc => 'Fresh listings published in the last 30 days.';
 
   @override
-  String get homeVerified => 'Verified properties';
+  String get homeAllProperties => 'All properties';
 
   @override
-  String get homeVerifiedDesc => 'Documents checked by our verification team.';
+  String get homeAllPropertiesDesc =>
+      'Explore every property available on IMMO BURUNDI.';
 
   @override
   String get homePopularLocations => 'Popular locations';
@@ -2690,10 +2581,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeStep4Desc => 'Close securely with a trusted agent.';
 
   @override
-  String get heroLine1 => 'FIND YOUR';
+  String get heroLine1 => 'YOUR';
 
   @override
-  String get heroLine2 => 'PERFECT HOME';
+  String get heroLine2 => 'PERFECT HOUSE';
 
   @override
   String get heroLine3 => 'TODAY';
@@ -2701,6 +2592,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get heroWelcome =>
       'Welcome to IMMO BURUNDI — start your search below.';
+
+  @override
+  String get heroSearchPlaceholder => 'Search a house by location';
+
+  @override
+  String get heroForSale => 'Property for Sale';
+
+  @override
+  String get heroForRent => 'For Rent';
 
   @override
   String get heroDesc =>
@@ -3313,4 +3213,199 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loading => 'Loading…';
+
+  @override
+  String get savedAdd => 'Save this property';
+
+  @override
+  String get savedRemove => 'Remove from saved';
+
+  @override
+  String propertyBedroomsShort(String count) {
+    return '$count bedroom';
+  }
+
+  @override
+  String propertyBedroomsShortPlural(String count) {
+    return '$count bedrooms';
+  }
+
+  @override
+  String propertyBathroomsShort(String count) {
+    return '$count bathroom';
+  }
+
+  @override
+  String propertyBathroomsShortPlural(String count) {
+    return '$count bathrooms';
+  }
+
+  @override
+  String get requestsTitle => 'My requests';
+
+  @override
+  String get enquiriesTitle => 'My enquiries';
+
+  @override
+  String get enquiriesEmpty => 'No enquiries yet';
+
+  @override
+  String get enquiriesEmptyDesc =>
+      'Enquiries you send about a property will appear here.';
+
+  @override
+  String get applicationsTitle => 'My applications';
+
+  @override
+  String get applicationsEmpty => 'No applications yet';
+
+  @override
+  String get applicationsEmptyDesc =>
+      'Rental applications you send will appear here.';
+
+  @override
+  String get applyNotARental =>
+      'This property is not available for rent, so an application cannot be sent.';
+
+  @override
+  String get validationRequired => 'This field is required';
+
+  @override
+  String get validationNumber => 'Enter a whole number';
+
+  @override
+  String get commonError => 'Something went wrong';
+
+  @override
+  String get applyFullName => 'Full name';
+
+  @override
+  String get applyPhone => 'Phone number';
+
+  @override
+  String get applyEmail => 'Email';
+
+  @override
+  String get applyAddress => 'Current address';
+
+  @override
+  String get applyOccupants => 'People in total';
+
+  @override
+  String get applyChildren => 'Children';
+
+  @override
+  String get applyOccupation => 'Occupation';
+
+  @override
+  String get applyMoveInDate => 'Move-in date';
+
+  @override
+  String get applyMoveInPick => 'Choose a date';
+
+  @override
+  String get applyMoveInRequired => 'Choose a move-in date';
+
+  @override
+  String get applyAdvanceAvailable => 'I can pay the advance';
+
+  @override
+  String get applyAdvanceHint =>
+      'Most landlords ask for one or more months up front.';
+
+  @override
+  String get applyAdvanceYes => 'Advance available';
+
+  @override
+  String get applyAdvanceNo => 'No advance available';
+
+  @override
+  String get applyReviewNotes => 'Agent\'\'s note';
+
+  @override
+  String get applyWithdraw => 'Withdraw';
+
+  @override
+  String get applyWithdrawTitle => 'Withdraw this application?';
+
+  @override
+  String get applyWithdrawBody =>
+      'The agent will no longer see it. You can apply again later.';
+
+  @override
+  String get applyWithdrawConfirm => 'Withdraw';
+
+  @override
+  String get applyWithdrawn => 'Application withdrawn';
+
+  @override
+  String get applyStatusSubmitted => 'Submitted';
+
+  @override
+  String get applyStatusUnderReview => 'Under review';
+
+  @override
+  String get applyStatusShortlisted => 'Shortlisted';
+
+  @override
+  String get applyStatusAccepted => 'Accepted';
+
+  @override
+  String get applyStatusRejected => 'Not accepted';
+
+  @override
+  String get applyStatusWithdrawn => 'Withdrawn';
+
+  @override
+  String get homeVerified => 'Verified properties';
+
+  @override
+  String get homeVerifiedDesc => 'Documents checked by our verification team.';
+
+  @override
+  String get authForgotPasswordTitle => 'Forgot password?';
+
+  @override
+  String get authForgotPasswordUnavailable =>
+      'Password reset is not available in the app yet. Please contact support for help.';
+
+  @override
+  String get authContinueAsGuest => 'Continue as guest';
+
+  @override
+  String get onboardingT1Title => 'Find your next home';
+
+  @override
+  String get onboardingT1Subtitle =>
+      'Browse verified properties for sale and rent across Burundi.';
+
+  @override
+  String get onboardingT2Title => 'Search by location';
+
+  @override
+  String get onboardingT2Subtitle =>
+      'Explore homes by province, commune and neighborhood.';
+
+  @override
+  String get onboardingT3Title => 'Trusted listings';
+
+  @override
+  String get onboardingT3Subtitle =>
+      'Every listing shows its verification status and document checks.';
+
+  @override
+  String get onboardingT4Title => 'Connect with agents';
+
+  @override
+  String get onboardingT4Subtitle =>
+      'Contact agents directly, book visits and enquire with confidence.';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingGetStarted => 'Get started';
+
+  @override
+  String get onboardingNext => 'Next';
 }

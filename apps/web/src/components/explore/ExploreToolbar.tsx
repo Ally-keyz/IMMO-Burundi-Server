@@ -177,7 +177,7 @@ export default function ExploreToolbar({
               type="button"
               onClick={submit}
               aria-label={t('common.search')}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-all duration-200 hover:scale-105 hover:bg-gray-950 md:h-11 md:w-11 desktop:h-12 desktop:w-12"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-ink transition-all duration-200 hover:scale-105 hover:bg-accent-strong md:h-11 md:w-11 desktop:h-12 desktop:w-12"
             >
               <ArrowRight className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
             </button>

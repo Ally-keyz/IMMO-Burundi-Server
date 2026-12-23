@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/config/app_config.dart';
 import '../storage/prefs_store.dart';
 import '../storage/secure_token_store.dart';
+import 'api_dio.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/envelope_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
@@ -88,8 +89,8 @@ final Provider<Dio> dioProvider = Provider<Dio>((Ref ref) {
   final SecureTokenStore tokens = ref.watch(secureTokenStoreProvider);
   final SessionBridge bridge = ref.watch(sessionBridgeProvider);
 
-  final Dio dio = Dio(
-    BaseOptions(
+  final Dio dio = ApiDio(
+    baseOptions: BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),

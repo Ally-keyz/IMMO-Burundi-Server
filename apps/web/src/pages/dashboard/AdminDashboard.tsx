@@ -105,7 +105,7 @@ function TrendChart({ data }: { data: AdminDashboardSummary['trend'] }): JSX.Ele
   const max = Math.max(1, ...values);
   const series = [
     { key: 'views' as const, color: '#0057ff' },
-    { key: 'enquiries' as const, color: '#e6b200' },
+    { key: 'enquiries' as const, color: '#ed969e' },
     { key: 'bookings' as const, color: '#16a34a' },
   ];
   const y = (value: number) => top + (height - top - bottom) - (value / max) * (height - top - bottom);
@@ -154,7 +154,7 @@ function TrendChart({ data }: { data: AdminDashboardSummary['trend'] }): JSX.Ele
 }
 
 function DonutChart({ items, emptyLabel }: { items: Array<{ label: string; value: number }>; emptyLabel: string }): JSX.Element {
-  const colors = ['#0057ff', '#e6b200', '#16a34a', '#8b5cf6', '#dc2626', '#64748b', '#0f766e'];
+  const colors = ['#0057ff', '#ed969e', '#16a34a', '#8b5cf6', '#dc2626', '#64748b', '#0f766e'];
   const total = items.reduce((sum, item) => sum + item.value, 0);
   let cursor = 0;
   const segments = items

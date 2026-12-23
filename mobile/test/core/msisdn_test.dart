@@ -98,8 +98,16 @@ void main() {
       },
     );
 
-    test('caps the number at 8 national digits', () {
-      expect(apply('79111001999').text, '79 11 10 01');
+    test('caps the number at 12 digits', () {
+      expect(apply('7911100199999999').text, '79 11 10 01 99 99');
+    });
+
+    test('keeps a leading 0 or 257 while the user types it', () {
+      // Stripping these during typing deleted the first digit and made a local
+      // number impossible to enter.
+      expect(apply('0').text, '0');
+      expect(apply('079111001').text, '07 91 11 00 1');
+      expect(apply('25779111001').text, '25 77 91 11 00 1');
     });
 
     test('puts the caret at the end, where the regrouped value is', () {

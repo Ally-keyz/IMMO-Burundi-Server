@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -20,7 +20,6 @@ import { useNavShell } from '../../contexts/NavShellContext';
 import LanguageDropdown from './LanguageDropdown';
 import CurrencyDropdown from './CurrencyDropdown';
 import ThemeToggle from './ThemeToggle';
-import SearchModal from '../SearchModal';
 import Popover from '../Popover';
 import { isAgentRole } from '../../lib/roles';
 import ProfileAvatar from '../ProfileAvatar';
@@ -34,7 +33,6 @@ export default function Header(): JSX.Element {
   const location = useLocation();
 
   const [avatarOpen, setAvatarOpen] = useState(false);
-  const [searchModalOpen, setSearchModalOpen] = useState(false);
   const avatarRef = useRef<HTMLDivElement>(null);
   const avatarPanelRef = useRef<HTMLDivElement>(null);
 
@@ -51,14 +49,26 @@ export default function Header(): JSX.Element {
   };
 
   /* On the home page the hero video runs edge-to-edge under the bar, so the
-     header floats transparently above it with light controls (see index.css). */
+     header floats transparently above it with light controls (see index.css).
+     Once the page starts scrolling the bar gets a solid surface background
+     and stays pinned to the top. */
   const isHome = location.pathname === '/';
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const overHero = isHome && !scrolled;
 
   return (
     <header
       className={
         isHome
-          ? 'header-over-hero absolute inset-x-0 top-0 z-40 h-16 bg-transparent'
+          ? `fixed inset-x-0 top-0 z-40 h-16 transition-colors duration-300 ${
+              scrolled ? 'bg-surface shadow-sm' : 'header-over-hero bg-transparent'
+            }`
           : 'sticky top-0 z-40 h-16 bg-bg'
       }
     >
@@ -73,12 +83,18 @@ export default function Header(): JSX.Element {
           <Menu className="h-6 w-6" aria-hidden="true" />
         </button>
 
-        {/* Logo — unchanged brand/logo asset */}
+        {/* Logo */}
         <Link to="/" className="flex shrink-0 items-center self-center" aria-label="IMMO BURUNDI — Home">
-          <img src="/assets/brand/logo-crop.png" alt="IMMO BURUNDI" className="h-8 w-auto sm:h-9 md:h-10" />
-          <span className="header-logo-wordmark ml-2 hidden text-lg font-bold text-gray-900 md:inline">
-            <span className="text-blue-600">IMMO</span> BURUNDI
-          </span>
+          <img
+            src="/assets/brand/logo-crop.png"
+            alt="IMMO BURUNDI"
+            className={`h-10 w-auto sm:h-11 md:h-12 ${overHero ? 'hidden' : 'dark:hidden'}`}
+          />
+          <img
+            src="/assets/brand/logo-crop-light.png"
+            alt="IMMO BURUNDI"
+            className={`h-10 w-auto sm:h-11 md:h-12 ${overHero ? '' : 'hidden dark:block'}`}
+          />
         </Link>
 
         <div className="mx-1 flex-1" />
@@ -87,7 +103,7 @@ export default function Header(): JSX.Element {
         {isAuthenticated && user && isAgentRole(user.role) ? null : location.pathname.startsWith('/property/') ? null : (
         <button
           type="button"
-          onClick={() => setSearchModalOpen(true)}
+          onClick={() => go('/search')}
           aria-label={t('common.search')}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
         >
@@ -129,7 +145,7 @@ export default function Header(): JSX.Element {
           <button
             type="button"
             onClick={() => go('/dashboard?tab=myProperties&add=1')}
-            className="hidden h-9 items-center gap-2 rounded-full bg-ink px-4 text-ui font-medium text-white transition-colors hover:bg-gray-800 md:inline-flex"
+            className="hidden h-9 items-center gap-2 rounded-full bg-accent px-4 text-ui font-medium text-ink transition-colors hover:bg-accent-strong md:inline-flex"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
             {t('nav.listProperty')}
@@ -216,9 +232,6 @@ export default function Header(): JSX.Element {
       {avatarOpen ? (
         <div className="fixed inset-0 z-40" onClick={() => setAvatarOpen(false)} aria-hidden="true" />
       ) : null}
-
-      {/* Search modal */}
-      <SearchModal open={searchModalOpen} onClose={() => setSearchModalOpen(false)} />
     </header>
   );
 }

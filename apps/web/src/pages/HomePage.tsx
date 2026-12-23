@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Award,
-  BadgeCheck,
   Building2,
   Heart,
   MapPin,
@@ -29,8 +28,6 @@ import SectionHeader from '../components/explore/SectionHeader';
 import { itemListSchema } from '../lib/seo/jsonld';
 import { Seo, withGlobalJsonLd } from '../components/seo/Seo';
 import { formatNumber } from '../lib/format';
-
-import { MEDIA_PLACEHOLDER_COLORS } from '../lib/constants';
 
 const GRID = 'grid grid-cols-1 gap-6 md:grid-cols-2 desktop:grid-cols-3';
 
@@ -74,15 +71,8 @@ export default function HomePage(): JSX.Element {
 
   const featured = useAsyncData(() => propertiesApi.getFeatured(8), []);
   const recent = useAsyncData(() => propertiesApi.getRecent(8), []);
-  const verified = useAsyncData(() => propertiesApi.getVerified(8), []);
+  const allProperties = useAsyncData(() => propertiesApi.search({ page: 1, pageSize: 8 }), []);
   const locations = useAsyncData(() => propertiesApi.getPopularLocations(8), []);
-
-  /* Photos from the featured feed reused as location-card backgrounds so the
-     "popular locations" grid no longer renders as flat gradient tiles. */
-  const locationPhotos = useMemo(
-    () => (featured.data ?? []).map(primaryImage).filter(Boolean),
-    [featured.data],
-  );
 
   const tiles = useMemo(() => {
     const photos = (featured.data ?? []).map(primaryImage).filter(Boolean);
@@ -156,6 +146,40 @@ export default function HomePage(): JSX.Element {
         <CategoryTiles tiles={tiles} activeId="for-you" ariaLabel={t('tiles.explore')} />
       </section>
 
+      {/* ── Popular locations: filter pills directly under the category filters ── */}
+      <section className="container-page pt-10">
+        <SectionHeadingInline
+          title={t('home.popularLocations')}
+          desc={t('home.popularLocationsDesc')}
+          action={<ViewAllLink to="/search" label={t('common.viewAll')} />}
+        />
+        {locations.loading ? (
+          <div className="flex flex-wrap justify-center gap-3">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-10 w-32 animate-pulse rounded-full bg-gray-200" />
+            ))}
+          </div>
+        ) : locations.error ? (
+          <ErrorState title={t('error.loadFailed')} message={locations.error} onRetry={locations.reload} />
+        ) : locations.data && locations.data.length > 0 ? (
+          <div className="flex flex-wrap justify-center gap-3">
+            {locations.data.map((loc: PopularLocation) => (
+              <Link
+                key={loc.provinceId}
+                to={`/search?province=${encodeURIComponent(loc.provinceId)}`}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-gray-200 bg-surface px-4 text-ui font-medium text-gray-900 transition-all duration-200 hover:border-gray-300 hover:bg-gray-50"
+              >
+                <MapPin className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                <span>{loc.name}</span>
+                <span className="text-meta text-gray-500">{formatNumber(loc.count)}</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title={t('empty.noResults')} icon={<Building2 className="h-10 w-10" />} />
+        )}
+      </section>
+
       {/* ── Recommended for you (only after auth or a search) ── */}
       {showRecommended ? (
         <section className="container-page pt-10">
@@ -182,105 +206,40 @@ export default function HomePage(): JSX.Element {
         </section>
       ) : null}
 
-      {/* ── Recently added ─────────────────────────────────── */}
-      <section className="container-page pt-14">
-        <SectionHeadingInline
-          title={t('home.recent')}
-          desc={t('home.recentDesc')}
-          action={<ViewAllLink to="/search?sort=newest" label={t('common.viewAll')} />}
-        />
-        {recent.loading ? (
-          <div className={GRID}><PropertyCardSkeleton count={8} /></div>
-        ) : recent.error ? (
-          <ErrorState title={t('error.loadFailed')} message={recent.error} onRetry={recent.reload} />
-        ) : recent.data && recent.data.length > 0 ? (
-          <div className={GRID}>
-            {recent.data.map((p) => (
-              <PropertyCard key={p._id} property={p} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState title={t('empty.noProperties')} description={t('empty.noPropertiesDesc')} />
-        )}
-      </section>
+      {/* ── Recently added (only shown when new listings exist) ── */}
+      {recent.loading || (recent.data && recent.data.length > 0) ? (
+        <section className="container-page pt-14">
+          <SectionHeadingInline
+            title={t('home.recent')}
+            desc={t('home.recentDesc')}
+            action={<ViewAllLink to="/search?sort=newest" label={t('common.viewAll')} />}
+          />
+          {recent.loading ? (
+            <div className={GRID}><PropertyCardSkeleton count={8} /></div>
+          ) : recent.data && recent.data.length > 0 ? (
+            <div className={GRID}>
+              {recent.data.map((p) => (
+                <PropertyCard key={p._id} property={p} />
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
-      {/* ── Popular locations ──────────────────────────────── */}
+      {/* ── All properties ─────────────────────────────────── */}
       <section className="container-page pt-14">
         <SectionHeadingInline
-          title={t('home.popularLocations')}
-          desc={t('home.popularLocationsDesc')}
+          title={t('home.allProperties')}
+          desc={t('home.allPropertiesDesc')}
           action={<ViewAllLink to="/search" label={t('common.viewAll')} />}
         />
-        {locations.loading ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-2xl bg-gray-200" />
-            ))}
-          </div>
-        ) : locations.error ? (
-          <ErrorState title={t('error.loadFailed')} message={locations.error} onRetry={locations.reload} />
-        ) : locations.data && locations.data.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {locations.data.map((loc: PopularLocation, i) => {
-              const grad = MEDIA_PLACEHOLDER_COLORS[i % MEDIA_PLACEHOLDER_COLORS.length];
-              const photo = locationPhotos[i % Math.max(locationPhotos.length, 1)];
-              return (
-                <Link
-                  key={loc.provinceId}
-                  to={`/search?province=${encodeURIComponent(loc.provinceId)}`}
-                  className="group relative flex h-28 items-end overflow-hidden rounded-2xl bg-gray-200 p-4 text-white transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  {photo ? (
-                    <img
-                      src={photo}
-                      alt=""
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className={`absolute inset-0 bg-gradient-to-br ${grad}`} aria-hidden="true" />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-gray-950/70 via-gray-950/20 to-transparent" aria-hidden="true" />
-                  <div className="relative z-10">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold">
-                      <MapPin className="h-4 w-4" aria-hidden="true" />
-                      {loc.name}
-                    </p>
-                    <p className="text-xs text-white/80">
-                      {formatNumber(loc.count)} {t('common.properties')}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState title={t('empty.noResults')} icon={<Building2 className="h-10 w-10" />} />
-        )}
-      </section>
-
-      {/* ── Verified properties ────────────────────────────── */}
-      <section className="container-page pt-14">
-        <SectionHeadingInline
-          title={t('home.verified')}
-          desc={t('home.verifiedDesc')}
-          action={
-            <Link
-              to="/verified"
-              className="inline-flex h-12 items-center gap-3 rounded-full border border-gray-200 px-6 text-ui font-medium text-gray-900 transition-all duration-200 hover:border-gray-300 hover:bg-gray-50"
-            >
-              <BadgeCheck className="h-6 w-6 text-verified" aria-hidden="true" />
-              {t('common.viewAll')}
-            </Link>
-          }
-        />
-        {verified.loading ? (
+        {allProperties.loading ? (
           <div className={GRID}><PropertyCardSkeleton count={8} /></div>
-        ) : verified.error ? (
-          <ErrorState title={t('error.loadFailed')} message={verified.error} onRetry={verified.reload} />
-        ) : verified.data && verified.data.length > 0 ? (
+        ) : allProperties.error ? (
+          <ErrorState title={t('error.loadFailed')} message={allProperties.error} onRetry={allProperties.reload} />
+        ) : allProperties.data && allProperties.data.items.length > 0 ? (
           <div className={GRID}>
-            {verified.data.map((p) => (
+            {allProperties.data.items.map((p) => (
               <PropertyCard key={p._id} property={p} />
             ))}
           </div>
@@ -308,9 +267,9 @@ function SectionHeadingInline({
   action?: JSX.Element;
 }): JSX.Element {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-8 flex flex-col items-center gap-4 text-center">
       <div>
-        <h2 className="text-h2 font-bold text-gray-900">{title}</h2>
+        <h2 className="text-3xl font-bold text-gray-900">{title}</h2>
         {desc ? <p className="mt-1 text-meta text-gray-500">{desc}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

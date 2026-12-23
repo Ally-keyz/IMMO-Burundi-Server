@@ -10,8 +10,11 @@ holds the single decorative animation.
 ## Requirements
 
 - Flutter 3.38.5 (Dart 3.10.4)
-- An API to talk to. The defaults point at the deployed service, so
-  `flutter run` works with no flags.
+- An API to talk to. The default points at this PC's current Wi-Fi address
+  (`http://192.168.0.166:4000/api`) and falls back automatically to
+  `http://127.0.0.1:4000/api` over USB. Run `adb reverse tcp:4000 tcp:4000`
+  after plugging the phone in so the USB fallback works. On Wi-Fi, allow port
+  4000 through Windows Firewall or pass `--dart-define=API_BASE_URL=http://<pc-ip>:4000/api`.
 
 ## Running
 
@@ -28,7 +31,8 @@ anywhere else. See `lib/app/config/app_config.dart`.
 
 | Define | Default | Notes |
 | --- | --- | --- |
-| `API_BASE_URL` | `https://immo-api.onrender.com` | API origin, no trailing slash |
+| `API_BASE_URL` | `http://192.168.0.166:4000/api` | API origin, no trailing slash |
+| `MAPBOX_TOKEN` | bundled public Mapbox token | Property + search maps |
 | `SITE_URL` | `https://www.immoburundi.bi` | About, share links, deep links |
 | `ENV` | `prod` | Shown on the About screen |
 | `USE_MOCK` | `false` | Mock repository; never `true` in a release build |

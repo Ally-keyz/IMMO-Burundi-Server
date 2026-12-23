@@ -18,10 +18,10 @@
   --immo-border: 229 229 229;       /* thin border      #E5E5E5      */
   --immo-subtle: 247 247 247;       /* barely-there section band     */
   --immo-ink: 25 25 25;             /* near-black pill buttons       */
-  --immo-accent: 255 225 53;        /* banana yellow  #FFE135        */
-  --immo-accent-strong: 230 178 0;  /* deeper yellow   #E6B200       */
+  --immo-accent: 237 150 158;        /* rose           #ED969E        */
+  --immo-accent-strong: 206 112 123;  /* deeper rose   #CE707B        */
   --immo-brand: 0 87 255;           /* the site's main blue          */
-  --immo-on-accent: 25 25 25;       /* text on yellow — dark for contrast */
+  --immo-on-accent: 25 25 25;       /* text on rose - dark for contrast */
   --immo-tile-accent: 27 95 255;    /* filter-tile accent overlay    */
   --immo-tile-navy: 4 21 29;        /* filter-tile "Featured" navy   */
   --immo-verified: 22 163 74;
@@ -143,7 +143,7 @@
   }
 
   /* Visible, accessible keyboard focus everywhere — blue outline
-     stays high-contrast on the yellow accent */
+     stays high-contrast on the rose accent */
   :focus-visible {
     outline: 2px solid rgb(var(--immo-brand));
     outline-offset: 2px;
@@ -195,7 +195,7 @@
   }
 
   .btn-dark {
-    @apply btn bg-ink text-white hover:bg-gray-800 active:scale-[0.98];
+    @apply btn bg-accent text-ink hover:bg-accent-strong active:scale-[0.98];
   }
 
   .btn-secondary {
@@ -355,27 +355,27 @@
    unsupported. min-height (not height) so a short viewport still grows the
    card instead of clipping the headline, which overflow-hidden would cut. */
 .hero-height {
-  min-height: 44vh;
+  min-height: 72vh;
 }
 
 @supports (height: 1dvh) {
   .hero-height {
-    min-height: 44dvh;
+    min-height: 72dvh;
   }
 }
 
 /* On the home page the header floats over the full-bleed hero video, so its
    controls turn light to stay readable on the dark footage. Popover panels are
    portalled to <body>, so only the in-bar triggers are affected. */
-.header-over-hero button:not(.btn-primary):not(.btn-dark):not(.bg-ink),
-.header-over-hero a:not(.btn-primary):not(.btn-dark),
+.header-over-hero button:not(.btn-primary):not(.btn-dark):not(.bg-ink):not(.bg-accent),
+.header-over-hero a:not(.btn-primary):not(.btn-dark):not(.bg-accent),
 .header-over-hero .header-logo-wordmark,
 .header-over-hero .header-logo-wordmark span {
   color: #fff;
 }
 
-.header-over-hero button:not(.btn-primary):not(.btn-dark):not(.bg-ink):hover,
-.header-over-hero a:not(.btn-primary):not(.btn-dark):hover {
+.header-over-hero button:not(.btn-primary):not(.btn-dark):not(.bg-ink):not(.bg-accent):hover,
+.header-over-hero a:not(.btn-primary):not(.btn-dark):not(.bg-accent):hover {
   background-color: rgb(255 255 255 / 0.16);
   color: #fff;
 }

@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_SITE_URL?: string;
   readonly VITE_GOOGLE_CLIENT_ID?: string;
   readonly VITE_GOOGLE_MAPS_KEY?: string;
+  /** Public Mapbox token (`pk.*`) used by every map on the site. */
+  readonly VITE_MAPBOX_TOKEN?: string;
 }
 
 interface ImportMeta {

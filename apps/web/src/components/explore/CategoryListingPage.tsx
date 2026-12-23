@@ -184,7 +184,7 @@ export default function CategoryListingPage({
                 }}
                 aria-current={pageNum === page ? 'page' : undefined}
                 className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors ${
-                  pageNum === page ? 'bg-ink text-white' : 'text-gray-600 hover:bg-gray-100'
+                  pageNum === page ? 'bg-accent text-ink' : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >
                 {pageNum}

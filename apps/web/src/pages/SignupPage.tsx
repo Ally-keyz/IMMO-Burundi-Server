@@ -179,7 +179,7 @@ export default function SignupPage(): JSX.Element {
           <button
             type="button"
             onClick={next}
-            className="mt-4 flex h-10 w-full items-center justify-center rounded-md bg-ink text-sm font-semibold text-white transition-all duration-200 hover:bg-gray-950 active:scale-[0.99]"
+            className="mt-4 flex h-10 w-full items-center justify-center rounded-md bg-accent text-sm font-semibold text-ink transition-all duration-200 hover:bg-accent-strong active:scale-[0.99]"
           >
             Continue
           </button>
@@ -188,7 +188,7 @@ export default function SignupPage(): JSX.Element {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-4 flex h-10 w-full items-center justify-center rounded-md bg-ink text-sm font-semibold text-white transition-all duration-200 hover:bg-gray-950 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 flex h-10 w-full items-center justify-center rounded-md bg-accent text-sm font-semibold text-ink transition-all duration-200 hover:bg-accent-strong active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Sign up
             </button>

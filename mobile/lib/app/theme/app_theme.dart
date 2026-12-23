@@ -10,7 +10,7 @@ import 'app_typography.dart';
 ///
 /// Two rules make this the only place colours are allowed:
 ///  1. no widget constructs a `Color` literal;
-///  2. brand blue and banana yellow are identical in both modes, exactly like
+///  2. Wizzo gold and info blue are identical in both modes, exactly like
 ///     the website, where `.dark` only re-declares the neutrals.
 abstract final class AppTheme {
   static ThemeData light() => _build(Brightness.light);
@@ -32,17 +32,47 @@ abstract final class AppTheme {
 
     final ColorScheme scheme =
         ColorScheme.fromSeed(
-          seedColor: AppColors.brand,
+          seedColor: AppColors.accent,
           brightness: brightness,
         ).copyWith(
-          primary: AppColors.brand,
-          onPrimary: Colors.white,
+          primary: AppColors.accent,
+          onPrimary: AppColors.onAccent,
+          primaryContainer: isDark
+              ? const Color(0xFF403600)
+              : const Color(0xFFFFF8C4),
+          onPrimaryContainer: isDark
+              ? const Color(0xFFFFE047)
+              : const Color(0xFF4D4000),
+          secondary: isDark
+              ? const Color(0xFFA1A1AA)
+              : const Color(0xFF71717A),
+          onSecondary: isDark ? const Color(0xFF18181B) : Colors.white,
+          secondaryContainer: isDark
+              ? const Color(0xFF141414)
+              : const Color(0xFFF4F4F5),
+          onSecondaryContainer: text,
+          tertiary: isDark ? const Color(0xFF60A5FA) : AppColors.brand,
+          onTertiary: isDark ? const Color(0xFF05202F) : Colors.white,
           surface: surface,
           onSurface: text,
-          surfaceContainerHighest: field,
-          outlineVariant: border,
+          onSurfaceVariant: text2,
+          surfaceContainerHighest: isDark
+              ? const Color(0xFF1C1C1C)
+              : const Color(0xFFF0F0F2),
+          outline: border,
+          outlineVariant: isDark
+              ? const Color(0xFF1F1F1F)
+              : const Color(0xFFEEEEF0),
           error: AppColors.danger,
           onError: Colors.white,
+          errorContainer: isDark
+              ? const Color(0xFF7F1D1D)
+              : const Color(0xFFFEE2E2),
+          onErrorContainer: isDark
+              ? const Color(0xFFFCA5A5)
+              : const Color(0xFF7F1D1D),
+          inverseSurface: isDark ? const Color(0xFFFAFAFA) : const Color(0xFF18181B),
+          inversePrimary: AppColors.accentStrong,
         );
 
     final TextTheme typography = AppTypography.textTheme(text);
@@ -81,16 +111,14 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: isDark
-            ? AppColors.brand.withValues(alpha: 0.24)
-            : AppColors.brandTint,
+        indicatorColor: AppColors.accent.withValues(alpha: 0.2),
         height: 64,
         labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         iconTheme: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
           final bool selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 24,
-            color: selected ? AppColors.brand : text2,
+            color: selected ? AppColors.accent : text2,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -98,7 +126,7 @@ abstract final class AppTheme {
             11,
             weight: 500,
             color: states.contains(WidgetState.selected)
-                ? AppColors.brand
+                ? AppColors.accent
                 : text2,
           ),
         ),
@@ -119,9 +147,7 @@ abstract final class AppTheme {
 
       chipTheme: ChipThemeData(
         backgroundColor: field,
-        selectedColor: isDark
-            ? AppColors.brand.withValues(alpha: 0.28)
-            : AppColors.brandTint,
+        selectedColor: AppColors.accent,
         side: BorderSide(color: border),
         labelStyle: AppTypography.w(14, weight: 500, color: text),
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.brPill),
@@ -159,7 +185,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: AppRadii.brMd,
-          borderSide: BorderSide(color: AppColors.brand, width: 2),
+          borderSide: BorderSide(color: AppColors.accent, width: 2),
         ),
         errorBorder: const OutlineInputBorder(
           borderRadius: AppRadii.brMd,
@@ -173,10 +199,10 @@ abstract final class AppTheme {
 
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.brand,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: border,
-          disabledForegroundColor: text2,
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
+          disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.4),
+          disabledForegroundColor: AppColors.onAccent.withValues(alpha: 0.6),
           // Width 0, not `Size.fromHeight` (which is `double.infinity` wide and
           // crashes any button laid out with unbounded width, e.g. in a `Row`).
           minimumSize: const Size(0, AppSpacing.tapTarget),
@@ -197,7 +223,7 @@ abstract final class AppTheme {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.brand,
+          foregroundColor: text,
           textStyle: AppTypography.w(14, weight: 500),
         ),
       ),
@@ -254,7 +280,7 @@ abstract final class AppTheme {
       ),
 
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppColors.brand,
+        color: AppColors.accent,
         linearTrackColor: field,
         circularTrackColor: border,
       ),

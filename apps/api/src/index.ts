@@ -1,38 +1,9 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
 import { createServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import { env } from './config/env.js';
-import { connectDB } from './config/db.js';
-import { requestId } from './middleware/requestId.js';
-import { notFound, errorHandler } from './middleware/errorHandler.js';
-
-/* ── Routes (imported after DB connected) ─────────────────── */
-import authRoutes from './modules/auth/auth.routes.js';
-import userRoutes from './modules/users/users.routes.js';
-import propertyRoutes from './modules/properties/properties.routes.js';
-import agentPropertyRoutes from './modules/properties/agentProperties.routes.js';
-import favoriteRoutes from './modules/favorites/favorites.routes.js';
-import enquiryRoutes from './modules/enquiries/enquiries.routes.js';
-import visitRoutes from './modules/visits/visits.routes.js';
-import rentalAppRoutes from './modules/rentalApplications/rentalApplications.routes.js';
-import geoRoutes from './modules/geo/geo.routes.js';
-import notificationRoutes from './modules/notifications/notifications.routes.js';
-import messagingRoutes from './modules/messaging/messaging.routes.js';
-import reportRoutes from './modules/reports/reports.routes.js';
-import auditRoutes from './modules/auditLogs/auditLogs.routes.js';
-import verificationRoutes from './modules/verification/verification.routes.js';
-import agentRoutes from './modules/agents/agents.routes.js';
-import dealsRoutes from './modules/deals/deals.routes.js';
-import fileRoutes from './modules/files/files.routes.js';
-import adminRoutes from './modules/admin/admin.routes.js';
-
-/* ── Socket.io helpers ────────────────────────────────────── */
+import { connectDB, disconnectDB } from './config/db.js';
 import { initSocket } from './config/socket.js';
-import { disconnectDB } from './config/db.js';
+import { createApp } from './app.js';
 
 let io: SocketIOServer;
 let httpServer: ReturnType<typeof createServer>;
@@ -40,54 +11,9 @@ let httpServer: ReturnType<typeof createServer>;
 async function bootstrap(): Promise<void> {
   await connectDB();
 
-  const app = express();
+  const app = createApp();
   httpServer = createServer(app);
   io = initSocket(httpServer);
-
-  /* ── Global middleware ─────────────────────────────────── */
-  // Render terminates TLS and forwards the real client IP in
-  // X-Forwarded-For. Without this every request reports the proxy's address,
-  // which is what audit-log IP hashing and any future rate limiting key on.
-  app.set('trust proxy', 1);
-
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-  app.use(cors({ origin: env.WEB_ORIGIN.split(','), credentials: true }));
-  app.use(express.json({ limit: '10mb' }));
-  app.use(requestId);
-
-  /* ── Local file storage (profile photos etc.) ──────────── */
-  const storageDir = path.resolve(process.cwd(), env.STORAGE_LOCAL_DIR);
-  mkdirSync(storageDir, { recursive: true });
-  app.use('/uploads', express.static(storageDir));
-
-  /* ── Health check ─────────────────────────────────────── */
-  app.get('/api/health', (_req, res) => {
-    res.json({ success: true, data: { status: 'ok', uptime: process.uptime() } });
-  });
-
-  /* ── Mount routes ─────────────────────────────────────── */
-  app.use('/api/auth', authRoutes);
-  app.use('/api/users', userRoutes);
-  app.use('/api/properties', propertyRoutes);
-  app.use('/api/agent/properties', agentPropertyRoutes);
-  app.use('/api/favorites', favoriteRoutes);
-  app.use('/api/enquiries', enquiryRoutes);
-  app.use('/api/visits', visitRoutes);
-  app.use('/api/rental-applications', rentalAppRoutes);
-  app.use('/api/geo', geoRoutes);
-  app.use('/api/notifications', notificationRoutes);
-  app.use('/api/messages', messagingRoutes);
-  app.use('/api/reports', reportRoutes);
-  app.use('/api/audit-logs', auditRoutes);
-  app.use('/api/verification', verificationRoutes);
-  app.use('/api/agents', agentRoutes);
-  app.use('/api/deals', dealsRoutes);
-  app.use('/api/files', fileRoutes);
-  app.use('/api/admin', adminRoutes);
-
-  /* ── 404 + error handler ──────────────────────────────── */
-  app.use(notFound);
-  app.use(errorHandler);
 
   httpServer.listen(env.PORT, () => {
     console.log(`[API] Running on http://localhost:${env.PORT} (${env.NODE_ENV})`);

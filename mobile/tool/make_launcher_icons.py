@@ -15,23 +15,22 @@ from __future__ import annotations
 import os
 from PIL import Image, ImageDraw
 
-# --immo-brand from docs/youtube_design_notes.md.
-BRAND = (0x00, 0x57, 0xFF, 255)
-WHITE = (255, 255, 255, 255)
+# Theme rose from --immo-accent / #ED969E.
+BRAND = (0xED, 0x96, 0x9E, 255)
+# Deep red from the new house mark.
+MARK = (0xA2, 0x2A, 0x2C, 255)
 
-# The house path from favicon.svg, in its 64x64 viewBox.
+# The house path from the new favicon.svg, in its 64x64 viewBox.
 HOUSE = [
-    (32, 15),
-    (52, 32),
-    (46, 32),
-    (46, 49),
-    (36, 49),
-    (36, 38.5),
-    (28, 38.5),
-    (28, 49),
-    (18, 49),
-    (18, 32),
-    (12, 32),
+    (11, 22.5),
+    (21, 22.5),
+    (21, 27.5),
+    (33, 18),
+    (57, 41.5),
+    (44.5, 41.5),
+    (33, 31.2),
+    (21, 41.5),
+    (11, 41.5),
 ]
 
 # The favicon's corner radius, also in the 64-unit viewBox.
@@ -75,7 +74,7 @@ def render(size: int, rounded: bool, circle: bool = False) -> Image.Image:
                 fill=BRAND[:3],
             )
 
-    fill = WHITE if circle else WHITE[:3]
+    fill = MARK if circle else MARK[:3]
     draw.polygon([(x * scale, y * scale) for x, y in HOUSE], fill=fill)
 
     return image.resize((size, size), Image.LANCZOS)

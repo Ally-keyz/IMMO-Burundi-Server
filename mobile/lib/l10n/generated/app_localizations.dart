@@ -205,7 +205,7 @@ abstract class AppLocalizations {
   /// No description provided for @filterActiveCount.
   ///
   /// In en, this message translates to:
-  /// **'\'{\'count, plural, =0\'{\'No filters\'}\' =1\'{\'1 filter\'}\' other\'{\'{count} filters\'}\'\'}\''**
+  /// **'{count, plural, =0{No filters} =1{1 filter} other{{count} filters}}'**
   String filterActiveCount(num count);
 
   /// No description provided for @searchPlaceholder.
@@ -241,7 +241,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchResultsCount.
   ///
   /// In en, this message translates to:
-  /// **'\'{\'count, plural, =0\'{\'No results\'}\' =1\'{\'1 result\'}\' other\'{\'{count} results\'}\'\'}\''**
+  /// **'{count, plural, =0{No results} =1{1 result} other{{count} results}}'**
   String searchResultsCount(num count);
 
   /// No description provided for @listingForSale.
@@ -417,18 +417,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not update your saved properties'**
   String get savedUpdateFailed;
-
-  /// No description provided for @savedAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Save this property'**
-  String get savedAdd;
-
-  /// No description provided for @savedRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove from saved'**
-  String get savedRemove;
 
   /// No description provided for @propertyOverview.
   ///
@@ -1840,6 +1828,12 @@ abstract class AppLocalizations {
   /// **'Search people or properties'**
   String get searchPerson;
 
+  /// No description provided for @searchMapSearchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a location on the map'**
+  String get searchMapSearchPlaceholder;
+
   /// No description provided for @searchButton.
   ///
   /// In en, this message translates to:
@@ -2121,30 +2115,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'m²'**
   String get propertySurface;
-
-  /// No description provided for @propertyBedroomsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} bedroom'**
-  String propertyBedroomsShort(String count);
-
-  /// No description provided for @propertyBedroomsShortPlural.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} bedrooms'**
-  String propertyBedroomsShortPlural(String count);
-
-  /// No description provided for @propertyBathroomsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} bathroom'**
-  String propertyBathroomsShort(String count);
-
-  /// No description provided for @propertyBathroomsShortPlural.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} bathrooms'**
-  String propertyBathroomsShortPlural(String count);
 
   /// No description provided for @propertyFloors.
   ///
@@ -3844,6 +3814,36 @@ abstract class AppLocalizations {
   /// **'Link copied to clipboard'**
   String get dashboardLinkCopied;
 
+  /// No description provided for @dashboardMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as paid'**
+  String get dashboardMarkPaid;
+
+  /// No description provided for @dashboardPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get dashboardPaid;
+
+  /// No description provided for @paidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark deal as paid?'**
+  String get paidTitle;
+
+  /// No description provided for @paidDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the payment was received. This records the payment and takes the property off the market.'**
+  String get paidDesc;
+
+  /// No description provided for @paidConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, mark paid'**
+  String get paidConfirm;
+
   /// No description provided for @dashboardNoInbox.
   ///
   /// In en, this message translates to:
@@ -3943,7 +3943,7 @@ abstract class AppLocalizations {
   /// No description provided for @dealDesc.
   ///
   /// In en, this message translates to:
-  /// **'This unlocks sending a payment link to the requester.'**
+  /// **'This closes the deal and unlocks marking it as paid.'**
   String get dealDesc;
 
   /// No description provided for @dealConfirm.
@@ -4780,228 +4780,6 @@ abstract class AppLocalizations {
   /// **'View property'**
   String get applicationsViewProperty;
 
-  /// No description provided for @requestsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'My requests'**
-  String get requestsTitle;
-
-  /// No description provided for @enquiriesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'My enquiries'**
-  String get enquiriesTitle;
-
-  /// No description provided for @enquiriesEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No enquiries yet'**
-  String get enquiriesEmpty;
-
-  /// No description provided for @enquiriesEmptyDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Enquiries you send about a property will appear here.'**
-  String get enquiriesEmptyDesc;
-
-  /// No description provided for @applicationsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'My applications'**
-  String get applicationsTitle;
-
-  /// No description provided for @applicationsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No applications yet'**
-  String get applicationsEmpty;
-
-  /// No description provided for @applicationsEmptyDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Rental applications you send will appear here.'**
-  String get applicationsEmptyDesc;
-
-  /// No description provided for @applyNotARental.
-  ///
-  /// In en, this message translates to:
-  /// **'This property is not available for rent, so an application cannot be sent.'**
-  String get applyNotARental;
-
-  /// No description provided for @validationRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'This field is required'**
-  String get validationRequired;
-
-  /// No description provided for @validationNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a whole number'**
-  String get validationNumber;
-
-  /// No description provided for @commonError.
-  ///
-  /// In en, this message translates to:
-  /// **'Something went wrong'**
-  String get commonError;
-
-  /// No description provided for @applyFullName.
-  ///
-  /// In en, this message translates to:
-  /// **'Full name'**
-  String get applyFullName;
-
-  /// No description provided for @applyPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone number'**
-  String get applyPhone;
-
-  /// No description provided for @applyEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Email'**
-  String get applyEmail;
-
-  /// No description provided for @applyAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'Current address'**
-  String get applyAddress;
-
-  /// No description provided for @applyOccupants.
-  ///
-  /// In en, this message translates to:
-  /// **'People in total'**
-  String get applyOccupants;
-
-  /// No description provided for @applyChildren.
-  ///
-  /// In en, this message translates to:
-  /// **'Children'**
-  String get applyChildren;
-
-  /// No description provided for @applyOccupation.
-  ///
-  /// In en, this message translates to:
-  /// **'Occupation'**
-  String get applyOccupation;
-
-  /// No description provided for @applyMoveInDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Move-in date'**
-  String get applyMoveInDate;
-
-  /// No description provided for @applyMoveInPick.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a date'**
-  String get applyMoveInPick;
-
-  /// No description provided for @applyMoveInRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a move-in date'**
-  String get applyMoveInRequired;
-
-  /// No description provided for @applyAdvanceAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'I can pay the advance'**
-  String get applyAdvanceAvailable;
-
-  /// No description provided for @applyAdvanceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Most landlords ask for one or more months up front.'**
-  String get applyAdvanceHint;
-
-  /// No description provided for @applyAdvanceYes.
-  ///
-  /// In en, this message translates to:
-  /// **'Advance available'**
-  String get applyAdvanceYes;
-
-  /// No description provided for @applyAdvanceNo.
-  ///
-  /// In en, this message translates to:
-  /// **'No advance available'**
-  String get applyAdvanceNo;
-
-  /// No description provided for @applyReviewNotes.
-  ///
-  /// In en, this message translates to:
-  /// **'Agent\'\'\'\'s note'**
-  String get applyReviewNotes;
-
-  /// No description provided for @applyWithdraw.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdraw'**
-  String get applyWithdraw;
-
-  /// No description provided for @applyWithdrawTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdraw this application?'**
-  String get applyWithdrawTitle;
-
-  /// No description provided for @applyWithdrawBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The agent will no longer see it. You can apply again later.'**
-  String get applyWithdrawBody;
-
-  /// No description provided for @applyWithdrawConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdraw'**
-  String get applyWithdrawConfirm;
-
-  /// No description provided for @applyWithdrawn.
-  ///
-  /// In en, this message translates to:
-  /// **'Application withdrawn'**
-  String get applyWithdrawn;
-
-  /// No description provided for @applyStatusSubmitted.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitted'**
-  String get applyStatusSubmitted;
-
-  /// No description provided for @applyStatusUnderReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Under review'**
-  String get applyStatusUnderReview;
-
-  /// No description provided for @applyStatusShortlisted.
-  ///
-  /// In en, this message translates to:
-  /// **'Shortlisted'**
-  String get applyStatusShortlisted;
-
-  /// No description provided for @applyStatusAccepted.
-  ///
-  /// In en, this message translates to:
-  /// **'Accepted'**
-  String get applyStatusAccepted;
-
-  /// No description provided for @applyStatusRejected.
-  ///
-  /// In en, this message translates to:
-  /// **'Not accepted'**
-  String get applyStatusRejected;
-
-  /// No description provided for @applyStatusWithdrawn.
-  ///
-  /// In en, this message translates to:
-  /// **'Withdrawn'**
-  String get applyStatusWithdrawn;
-
   /// No description provided for @emptyNoRecentViews.
   ///
   /// In en, this message translates to:
@@ -5128,17 +4906,17 @@ abstract class AppLocalizations {
   /// **'Fresh listings published in the last 30 days.'**
   String get homeRecentDesc;
 
-  /// No description provided for @homeVerified.
+  /// No description provided for @homeAllProperties.
   ///
   /// In en, this message translates to:
-  /// **'Verified properties'**
-  String get homeVerified;
+  /// **'All properties'**
+  String get homeAllProperties;
 
-  /// No description provided for @homeVerifiedDesc.
+  /// No description provided for @homeAllPropertiesDesc.
   ///
   /// In en, this message translates to:
-  /// **'Documents checked by our verification team.'**
-  String get homeVerifiedDesc;
+  /// **'Explore every property available on IMMO BURUNDI.'**
+  String get homeAllPropertiesDesc;
 
   /// No description provided for @homePopularLocations.
   ///
@@ -5209,13 +4987,13 @@ abstract class AppLocalizations {
   /// No description provided for @heroLine1.
   ///
   /// In en, this message translates to:
-  /// **'FIND YOUR'**
+  /// **'YOUR'**
   String get heroLine1;
 
   /// No description provided for @heroLine2.
   ///
   /// In en, this message translates to:
-  /// **'PERFECT HOME'**
+  /// **'PERFECT HOUSE'**
   String get heroLine2;
 
   /// No description provided for @heroLine3.
@@ -5229,6 +5007,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Welcome to IMMO BURUNDI — start your search below.'**
   String get heroWelcome;
+
+  /// No description provided for @heroSearchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a house by location'**
+  String get heroSearchPlaceholder;
+
+  /// No description provided for @heroForSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Property for Sale'**
+  String get heroForSale;
+
+  /// No description provided for @heroForRent.
+  ///
+  /// In en, this message translates to:
+  /// **'For Rent'**
+  String get heroForRent;
 
   /// No description provided for @heroDesc.
   ///
@@ -6369,6 +6165,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading…'**
   String get loading;
+
+  /// No description provided for @savedAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this property'**
+  String get savedAdd;
+
+  /// No description provided for @savedRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get savedRemove;
+
+  /// No description provided for @propertyBedroomsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} bedroom'**
+  String propertyBedroomsShort(String count);
+
+  /// No description provided for @propertyBedroomsShortPlural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} bedrooms'**
+  String propertyBedroomsShortPlural(String count);
+
+  /// No description provided for @propertyBathroomsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} bathroom'**
+  String propertyBathroomsShort(String count);
+
+  /// No description provided for @propertyBathroomsShortPlural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} bathrooms'**
+  String propertyBathroomsShortPlural(String count);
+
+  /// No description provided for @requestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My requests'**
+  String get requestsTitle;
+
+  /// No description provided for @enquiriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My enquiries'**
+  String get enquiriesTitle;
+
+  /// No description provided for @enquiriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No enquiries yet'**
+  String get enquiriesEmpty;
+
+  /// No description provided for @enquiriesEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Enquiries you send about a property will appear here.'**
+  String get enquiriesEmptyDesc;
+
+  /// No description provided for @applicationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My applications'**
+  String get applicationsTitle;
+
+  /// No description provided for @applicationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No applications yet'**
+  String get applicationsEmpty;
+
+  /// No description provided for @applicationsEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental applications you send will appear here.'**
+  String get applicationsEmptyDesc;
+
+  /// No description provided for @applyNotARental.
+  ///
+  /// In en, this message translates to:
+  /// **'This property is not available for rent, so an application cannot be sent.'**
+  String get applyNotARental;
+
+  /// No description provided for @validationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get validationRequired;
+
+  /// No description provided for @validationNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number'**
+  String get validationNumber;
+
+  /// No description provided for @commonError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get commonError;
+
+  /// No description provided for @applyFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get applyFullName;
+
+  /// No description provided for @applyPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get applyPhone;
+
+  /// No description provided for @applyEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get applyEmail;
+
+  /// No description provided for @applyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Current address'**
+  String get applyAddress;
+
+  /// No description provided for @applyOccupants.
+  ///
+  /// In en, this message translates to:
+  /// **'People in total'**
+  String get applyOccupants;
+
+  /// No description provided for @applyChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Children'**
+  String get applyChildren;
+
+  /// No description provided for @applyOccupation.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupation'**
+  String get applyOccupation;
+
+  /// No description provided for @applyMoveInDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Move-in date'**
+  String get applyMoveInDate;
+
+  /// No description provided for @applyMoveInPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get applyMoveInPick;
+
+  /// No description provided for @applyMoveInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a move-in date'**
+  String get applyMoveInRequired;
+
+  /// No description provided for @applyAdvanceAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'I can pay the advance'**
+  String get applyAdvanceAvailable;
+
+  /// No description provided for @applyAdvanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Most landlords ask for one or more months up front.'**
+  String get applyAdvanceHint;
+
+  /// No description provided for @applyAdvanceYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance available'**
+  String get applyAdvanceYes;
+
+  /// No description provided for @applyAdvanceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No advance available'**
+  String get applyAdvanceNo;
+
+  /// No description provided for @applyReviewNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent\'\'\'\'s note'**
+  String get applyReviewNotes;
+
+  /// No description provided for @applyWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get applyWithdraw;
+
+  /// No description provided for @applyWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw this application?'**
+  String get applyWithdrawTitle;
+
+  /// No description provided for @applyWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent will no longer see it. You can apply again later.'**
+  String get applyWithdrawBody;
+
+  /// No description provided for @applyWithdrawConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get applyWithdrawConfirm;
+
+  /// No description provided for @applyWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Application withdrawn'**
+  String get applyWithdrawn;
+
+  /// No description provided for @applyStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get applyStatusSubmitted;
+
+  /// No description provided for @applyStatusUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get applyStatusUnderReview;
+
+  /// No description provided for @applyStatusShortlisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortlisted'**
+  String get applyStatusShortlisted;
+
+  /// No description provided for @applyStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get applyStatusAccepted;
+
+  /// No description provided for @applyStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get applyStatusRejected;
+
+  /// No description provided for @applyStatusWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get applyStatusWithdrawn;
+
+  /// No description provided for @homeVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified properties'**
+  String get homeVerified;
+
+  /// No description provided for @homeVerifiedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents checked by our verification team.'**
+  String get homeVerifiedDesc;
+
+  /// No description provided for @authForgotPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPasswordTitle;
+
+  /// No description provided for @authForgotPasswordUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset is not available in the app yet. Please contact support for help.'**
+  String get authForgotPasswordUnavailable;
+
+  /// No description provided for @authContinueAsGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as guest'**
+  String get authContinueAsGuest;
+
+  /// No description provided for @onboardingT1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your next home'**
+  String get onboardingT1Title;
+
+  /// No description provided for @onboardingT1Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse verified properties for sale and rent across Burundi.'**
+  String get onboardingT1Subtitle;
+
+  /// No description provided for @onboardingT2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by location'**
+  String get onboardingT2Title;
+
+  /// No description provided for @onboardingT2Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore homes by province, commune and neighborhood.'**
+  String get onboardingT2Subtitle;
+
+  /// No description provided for @onboardingT3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted listings'**
+  String get onboardingT3Title;
+
+  /// No description provided for @onboardingT3Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every listing shows its verification status and document checks.'**
+  String get onboardingT3Subtitle;
+
+  /// No description provided for @onboardingT4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with agents'**
+  String get onboardingT4Title;
+
+  /// No description provided for @onboardingT4Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact agents directly, book visits and enquire with confidence.'**
+  String get onboardingT4Subtitle;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get onboardingGetStarted;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onboardingNext;
 }
 
 class _AppLocalizationsDelegate

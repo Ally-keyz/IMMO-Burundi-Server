@@ -121,7 +121,15 @@ class LocationCount {
   });
 
   factory LocationCount.fromJson(Object? json) => LocationCount(
-    province: GeoRef.fromJson(child(json, 'province')),
+    // The endpoint answers with a flat `{provinceId, code, name}` row; older
+    // seeds nested it under `province`. Read both.
+    province: asMap(field(json, 'province')) != null
+        ? GeoRef.fromJson(child(json, 'province'))
+        : GeoRef(
+            id: asStringOrNull(json is Map ? json['provinceId'] : null) ?? '',
+            code: asStringOrNull(json is Map ? json['code'] : null) ?? '',
+            name: asStringOrNull(json is Map ? json['name'] : null) ?? '',
+          ),
     commune: asMap(field(json, 'commune')) == null
         ? null
         : GeoRef.fromJson(child(json, 'commune')),

@@ -1,151 +1,195 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lottie/lottie.dart';
 
-import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_spacing.dart';
-import '../../core/widgets/app_buttons.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../auth/widgets/auth_widgets.dart';
 
-/// The signed-out front door.
-///
-/// Browsing is public, so this is a *pitch* screen, not a login wall: the
-/// language is the first thing offered, because the app ships in French, English
-/// and Swahili and picking the wrong one is the most common first-run problem.
-class LandingScreen extends StatelessWidget {
+/// First-run onboarding, styled and working exactly like the Wizzo
+/// marketplace onboarding screen: a swipeable page series, gold page dots,
+/// a Skip action, and a gold CTA that becomes "Get started" on the last slide.
+class LandingScreen extends StatefulWidget {
   const LandingScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
+  State<LandingScreen> createState() => _LandingScreenState();
+}
 
-    return Scaffold(
-      body: SafeArea(
-        // Scrollable rather than a plain Column: at a large system font scale
-        // the content plus the legal strip no longer fits a short screen. The
-        // two spacers collapse to nothing before anything would be clipped.
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            return SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const Spacer(),
-                        Lottie.asset(
-                          'assets/lottie/home.json',
-                          height: 180,
-                          fit: BoxFit.contain,
+class _LandingScreenState extends State<LandingScreen> {
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  List<({String title, String subtitle, IconData icon})> _slides(
+    BuildContext context,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return <({String title, String subtitle, IconData icon})>[
+      (
+        title: l10n.onboardingT1Title,
+        subtitle: l10n.onboardingT1Subtitle,
+        icon: Icons.search_outlined,
+      ),
+      (
+        title: l10n.onboardingT2Title,
+        subtitle: l10n.onboardingT2Subtitle,
+        icon: Icons.home_outlined,
+      ),
+      (
+        title: l10n.onboardingT3Title,
+        subtitle: l10n.onboardingT3Subtitle,
+        icon: Icons.verified_user_outlined,
+      ),
+      (
+        title: l10n.onboardingT4Title,
+        subtitle: l10n.onboardingT4Subtitle,
+        icon: Icons.shield_outlined,
+      ),
+    ];
+  }
+
+  void _getStarted() {
+    context.go('/auth/sign-in');
+  }
+
+  void _next() {
+    _controller.nextPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final slides = _slides(context);
+
+    return Theme(
+      data: wizzoAuthTheme(context),
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Row(
+                  children: <Widget>[
+                    const ImmoAppMark(),
+                    const Spacer(),
+                    if (_page < slides.length - 1)
+                      TextButton(
+                        onPressed: _getStarted,
+                        child: Text(
+                          l10n.onboardingSkip,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                        const SizedBox(height: AppSpacing.xl),
-                        Text(
-                          l10n.homeTagline,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          l10n.homeSubtitle,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                        const Spacer(),
-                        AppButton.primary(
-                          label: l10n.navBrowse,
-                          onPressed: () => context.go('/home'),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: AppButton.secondary(
-                                label: l10n.navLogin,
-                                onPressed: () => context.push('/auth/sign-in'),
-                              ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: slides.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (context, index) {
+                    final s = slides[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 28),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          _slideArt(s.icon, index),
+                          const SizedBox(height: 36),
+                          Text(
+                            s.title,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: AppButton.secondary(
-                                label: l10n.navRegister,
-                                onPressed: () => context.push('/auth/sign-up'),
-                              ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            s.subtitle,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              height: 1.5,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        // The website's footer drops its legal links for
-                        // signed-in users, so a signed-out visitor has no other
-                        // way to reach the terms they just agreed to.
-                        const _LegalStrip(),
-                      ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List<Widget>.generate(slides.length, (i) {
+                  final active = i == _page;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: active ? 24 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0xFFFFD60A)
+                          : theme.colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  );
+                }),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _page == slides.length - 1
+                        ? _getStarted
+                        : _next,
+                    child: Text(
+                      _page == slides.length - 1
+                          ? l10n.onboardingGetStarted
+                          : l10n.onboardingNext,
                     ),
                   ),
                 ),
               ),
-            );
-          },
+            ],
+          ),
         ),
       ),
     );
   }
-}
 
-class _LegalStrip extends StatelessWidget {
-  const _LegalStrip();
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.xs,
-      children: <Widget>[
-        _LegalLink(l10n.settingsTerms, () => context.push('/legal/terms')),
-        _LegalLink(l10n.settingsPrivacy, () => context.push('/legal/privacy')),
-        _LegalLink(
-          l10n.legalCookiesTitle,
-          () => context.push('/legal/cookies'),
+  Widget _slideArt(IconData icon, int index) {
+    final gradient = switch (index) {
+      0 => const <Color>[Color(0xFFFFF8C4), Color(0xFFFFD60A)],
+      1 => const <Color>[Color(0xFFDBEAFE), Color(0xFF93C5FD)],
+      2 => const <Color>[Color(0xFFDCFCE7), Color(0xFF86EFAC)],
+      _ => const <Color>[Color(0xFFF3E8FF), Color(0xFFC4B5FD)],
+    };
+    return Container(
+      width: 220,
+      height: 220,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gradient,
         ),
-        _LegalLink(
-          l10n.legalVerificationTitle,
-          () => context.push('/legal/verification'),
-        ),
-        _LegalLink(l10n.aboutTitle, () => context.push('/about')),
-      ],
-    );
-  }
-}
-
-class _LegalLink extends StatelessWidget {
-  const _LegalLink(this.label, this.onTap);
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette p = AppPalette.of(context);
-    return TextButton(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        minimumSize: const Size(0, AppSpacing.tapTarget),
+        shape: BoxShape.circle,
       ),
-      child: Text(
-        label,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: p.textSecondary),
-      ),
+      child: Icon(icon, size: 84, color: Colors.black54),
     );
   }
 }

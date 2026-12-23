@@ -74,7 +74,7 @@ export default function AgentsPage(): JSX.Element {
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           ) : null}
-          <button type="submit" className="flex h-8 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white">
+          <button type="submit" className="flex h-8 items-center rounded-full bg-accent px-4 text-sm font-semibold text-ink transition-colors hover:bg-accent-strong">
             {t('common.search')}
           </button>
         </form>
@@ -129,7 +129,7 @@ export default function AgentsPage(): JSX.Element {
                 onClick={() => setPage(pageNum)}
                 aria-current={pageNum === page ? 'page' : undefined}
                 className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors ${
-                  pageNum === page ? 'bg-ink text-white' : 'text-gray-600 hover:bg-gray-100'
+                  pageNum === page ? 'bg-accent text-ink' : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >
                 {pageNum}

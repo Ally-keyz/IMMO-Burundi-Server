@@ -588,7 +588,7 @@ host in a widget.
 
 | Define | Default | Purpose |
 | --- | --- | --- |
-| `API_BASE_URL` | `https://immo-api.onrender.com` | prod API origin |
+| `API_BASE_URL` | `https://backend-server-amber.vercel.app` | prod API origin |
 | `ENV` | `prod` | label shown in About |
 | `USE_MOCK` | `false` | mock repository (dev only) |
 | `LOG_HTTP` | `false` | verbose Dio logging |

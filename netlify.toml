@@ -38,7 +38,7 @@
 # VITE_API_BASE_URL + VITE_UPLOADS_BASE_URL instead.
 [[redirects]]
   from = "/api/*"
-  to = "https://immo-api.onrender.com/api/:splat"
+  to = "https://backend-server-amber.vercel.app/api/:splat"
   status = 200
   force = true
   [redirects.query]
@@ -46,13 +46,13 @@
 
 [[redirects]]
   from = "/uploads/*"
-  to = "https://immo-api.onrender.com/uploads/:splat"
+  to = "https://backend-server-amber.vercel.app/uploads/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/socket.io/*"
-  to = "https://immo-api.onrender.com/socket.io/:splat"
+  to = "https://backend-server-amber.vercel.app/socket.io/:splat"
   status = 200
   force = true
 
@@ -107,7 +107,7 @@
     # Everything is same-origin, so 'self' covers the app and the Leaflet,
     # Esri and Google Fonts assets. 'unsafe-inline' covers the inline theme
     # bootstrap and the Google Identity Services script injected at runtime.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://basemaps.cartocdn.com; connect-src 'self' https://immo-api.onrender.com wss://immo-api.onrender.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://basemaps.cartocdn.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://basemaps.cartocdn.com; connect-src 'self' https://backend-server-amber.vercel.app wss://backend-server-amber.vercel.app https://*.tile.openstreetmap.org https://server.arcgisonline.com https://basemaps.cartocdn.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"
 
 # Payload images are content-addressed by the browser cache; do not let a
 # CDN re-compress them into something the API cannot revalidate.

@@ -12,7 +12,7 @@
  * set VITE_API_BASE_URL to the backend origin and every consumer in the app
  * switches over. Leaving it empty is a valid, fully-supported configuration.
  *
- *   VITE_API_BASE_URL=https://immo-api.onrender.com
+ *   VITE_API_BASE_URL=https://backend-server-amber.vercel.app
  */
 
 /** Absolute backend origin, or `''` when the API is same-origin. */

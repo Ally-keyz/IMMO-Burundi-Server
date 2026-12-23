@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
-import '../../app/config/app_config.dart';
 import 'api_exception.dart';
 
 /// A [Dio] that surfaces the [ApiException] hidden inside a [DioException].
@@ -24,29 +21,11 @@ class ApiDio with DioMixin implements Dio {
     httpClientAdapter = IOHttpClientAdapter();
   }
 
-  bool _isUnreachable(DioException error) =>
-      error.type == DioExceptionType.connectionError ||
-      error.type == DioExceptionType.connectionTimeout ||
-      error.type == DioExceptionType.unknown;
-
   @override
   Future<Response<T>> fetch<T>(RequestOptions requestOptions) async {
     try {
       return await super.fetch<T>(requestOptions);
     } on DioException catch (error) {
-      if (_isUnreachable(error) &&
-          requestOptions.baseUrl != AppConfig.apiFallbackBaseUrl) {
-        final String originalBase = requestOptions.baseUrl;
-        requestOptions.baseUrl = AppConfig.apiFallbackBaseUrl;
-        try {
-          return await super.fetch<T>(requestOptions);
-        } on DioException catch (retryError) {
-          requestOptions.baseUrl = originalBase;
-          final Object? retryInner = retryError.error;
-          if (retryInner is ApiException) throw retryInner;
-          rethrow;
-        }
-      }
       final Object? inner = error.error;
       if (inner is ApiException) {
         throw inner;

@@ -67,9 +67,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final String? lastNameError = lastName.isEmpty
         ? l10n.authNameRequired
         : null;
-    final String? phoneError = isValidBurundiMsisdn(phoneText)
-        ? null
-        : l10n.authPhoneRequired;
+    final String? phoneError = phoneText.isEmpty
+        ? l10n.authPhoneRequired
+        : null;
     // Email is optional (the API stores a bare Burundi phone number without
     // one), but when provided it has to look like an address.
     final String? emailError = email.isEmpty
@@ -92,6 +92,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       return;
     }
     setState(() => _step = 1);
+  }
+
+  String _normalizedPhone() {
+    final String raw = _phone.text.trim();
+    final String normalized = normalizeMsisdn(raw);
+    return normalized.isEmpty ? raw : normalized;
   }
 
   Future<void> _submit() async {
@@ -123,7 +129,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           .register(
             firstName: _firstName.text.trim(),
             lastName: _lastName.text.trim(),
-            phone: normalizeMsisdn(_phone.text.trim()),
+            phone: _normalizedPhone(),
             email: _email.text.trim(),
             password: _password.text,
           );

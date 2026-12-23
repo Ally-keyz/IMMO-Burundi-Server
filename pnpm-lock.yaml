@@ -167,7 +167,7 @@ importers:
   .:
     dependencies:
       '@immo/shared-types':
-        specifier: workspace:*
+        specifier: file:packages/shared-types
         version: link:packages/shared-types
       bcrypt:
         specifier: ^5.1.1

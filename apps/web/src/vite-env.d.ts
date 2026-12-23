@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** Backend origin, e.g. `https://immo-api.onrender.com`. Empty = same origin (reverse-proxied). */
+  /** Backend origin, e.g. `https://backend-server-amber.vercel.app`. Empty = same origin (reverse-proxied). */
   readonly VITE_API_BASE_URL?: string;
   /** Origin that serves `/uploads/*`. Falls back to VITE_API_BASE_URL. Empty = same origin. */
   readonly VITE_UPLOADS_BASE_URL?: string;

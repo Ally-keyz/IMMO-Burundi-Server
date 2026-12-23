@@ -55,9 +55,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       ).hasMatch(identifierText);
       identifierError = valid ? '' : '${l10n.authEmail} ${l10n.commonRequired}';
     } else {
-      identifierError = isValidBurundiMsisdn(identifierText)
-          ? ''
-          : l10n.authPhoneRequired;
+      // Any non-empty phone is accepted here; the API decides whether it
+      // matches a registered account. (Sign-up allows any phone too.)
+      identifierError = '';
     }
 
     final String passwordError = _password.text.isEmpty
@@ -73,12 +73,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
     setState(() => _busy = true);
     try {
+      final String normalizedIdentifier = _looksLikePhone
+          ? normalizeMsisdn(identifierText)
+          : identifierText;
       await ref
           .read(authControllerProvider.notifier)
           .signIn(
-            identifier: _looksLikePhone
-                ? normalizeMsisdn(identifierText)
-                : identifierText,
+            identifier: normalizedIdentifier.isEmpty
+                ? identifierText
+                : normalizedIdentifier,
             password: _password.text,
           );
       if (mounted) context.go(authReturnPath(widget.from) ?? '/home');

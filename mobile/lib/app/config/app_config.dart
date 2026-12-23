@@ -16,15 +16,12 @@
 library;
 
 abstract final class AppConfig {
-  /// API origin, without a trailing slash. Defaults to the deployed Render
-  /// service named in `render.yaml`.
+  /// API origin, without a trailing slash. Defaults to the deployed Vercel
+  /// backend. Override locally with `--dart-define=API_BASE_URL=...`.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.0.166:4000/api',
+    defaultValue: 'https://backend-server-amber.vercel.app/api',
   );
-
-  /// Reaches this PC from a USB-connected phone via `adb reverse`.
-  static const String apiFallbackBaseUrl = 'http://127.0.0.1:4000/api';
 
   /// Public Mapbox token used by the property and search maps.
   ///

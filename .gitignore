@@ -19,7 +19,8 @@ build/
 *.log.err
 
 # uploaded media (local storage driver)
-data/
+/data/
+apps/api/data/
 
 # OS / editor
 .DS_Store

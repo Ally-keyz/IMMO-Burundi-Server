@@ -300,45 +300,44 @@ interface GoogleTokenPayload {
   exp: number;
 }
 
-/** Sign in (or auto-register) using a Google OAuth access token, verified via Google's tokeninfo endpoint. */
+/** Sign in (or auto-register) using a Google OAuth access token. */
 export async function googleLogin(accessToken: string, requestedRole?: string) {
   if (!env.GOOGLE_CLIENT_ID) {
     throw new AppError(503, 'GOOGLE_NOT_CONFIGURED', 'Google sign-in is not configured.');
   }
 
-  let payload: GoogleTokenPayload | null = null;
-  try {
-    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
-    const raw = await res.text();
-    if (raw) {
-      try {
-        payload = JSON.parse(raw) as GoogleTokenPayload;
-      } catch {
-        payload = null;
-      }
-    }
-    if (!res.ok || !payload || (payload as { error?: string }).error) {
-      throw new Error('tokeninfo rejected the token');
-    }
-  } catch (err) {
-    if (err instanceof AppError) throw err;
+  const rawPayload = await verifyGoogleAccessToken(accessToken);
+  if (!rawPayload) {
     throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Google token could not be verified.');
   }
 
-  if (!payload || payload.aud !== env.GOOGLE_CLIENT_ID) {
+  const audience =
+    rawPayload.aud ??
+    rawPayload.audience ??
+    rawPayload.issued_to ??
+    rawPayload.azp;
+  if (audience && audience !== env.GOOGLE_CLIENT_ID) {
     throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Google token audience mismatch.');
   }
-  if (!payload.email || payload.email_verified !== true && payload.email_verified !== 'true') {
+  if (!audience) {
+    throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Google token audience is missing.');
+  }
+
+  const emailVerified =
+    rawPayload.email_verified === true || rawPayload.email_verified === 'true';
+  if (!rawPayload.email || !emailVerified) {
     throw new AppError(401, 'UNVERIFIED_EMAIL', 'A verified Google email is required to sign in.');
   }
-  if (payload.exp && payload.exp * 1000 < Date.now()) {
+  const expSeconds = Number(rawPayload.exp ?? 0);
+  if (expSeconds > 0 && expSeconds * 1000 < Date.now()) {
     throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Google token has expired.');
   }
 
-  const email = payload.email.toLowerCase();
+  const email = rawPayload.email.toLowerCase();
+  const subject = rawPayload.sub ?? rawPayload.user_id ?? rawPayload.id;
+  if (!subject) {
+    throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Google account id is missing.');
+  }
   let user = await User.findOne({ email });
 
   if (!user) {
@@ -346,14 +345,15 @@ export async function googleLogin(accessToken: string, requestedRole?: string) {
       throw new AppError(403, 'AGENT_SELF_REGISTRATION_DISALLOWED', 'Agent accounts are provisioned by the system administrator.');
     }
     const selectedRole = requestedRole === 'CUSTOMER' ? 'CUSTOMER' : 'CLIENT';
+    const fullName = (rawPayload.name ?? '').trim().split(/\s+/).filter(Boolean);
 
     const userDoc = await User.create({
-      firstName: payload.given_name || payload.name?.split(' ')[0] || 'Google',
-      lastName: payload.family_name || payload.name?.split(' ').slice(1).join(' ') || 'User',
-      phone: `GOOGLE_${payload.sub}`,
+      firstName: rawPayload.given_name || fullName[0] || 'Google',
+      lastName: rawPayload.family_name || fullName.slice(1).join(' ') || 'User',
+      phone: `GOOGLE_${subject}`,
       email,
       emailVerifiedAt: new Date(),
-      photoUrl: payload.picture,
+      photoUrl: rawPayload.picture,
       passwordHash: await bcrypt.hash(randomUUID(), BCRYPT_ROUNDS),
       role: selectedRole,
       status: 'ACTIVE',
@@ -375,8 +375,8 @@ export async function googleLogin(accessToken: string, requestedRole?: string) {
 
   assertLoginAllowed(user);
 
-  if (payload.picture && !user.photoUrl) {
-    user.photoUrl = payload.picture;
+  if (rawPayload.picture && !user.photoUrl) {
+    user.photoUrl = rawPayload.picture;
   }
   user.lastLoginAt = new Date();
   await user.save();
@@ -390,6 +390,77 @@ export async function googleLogin(accessToken: string, requestedRole?: string) {
 
   const tokens = await issueTokens(user);
   return { user: toUserPublicDTO(user), ...tokens };
+}
+
+interface RawGoogleTokenInfo {
+  aud?: string;
+  audience?: string;
+  issued_to?: string;
+  azp?: string;
+  sub?: string;
+  user_id?: string;
+  id?: string;
+  email?: string;
+  email_verified?: boolean | string;
+  name?: string;
+  given_name?: string;
+  family_name?: string;
+  picture?: string;
+  exp?: number | string;
+  expires_in?: number | string;
+  error?: string;
+  error_description?: string;
+}
+
+async function verifyGoogleAccessToken(accessToken: string): Promise<RawGoogleTokenInfo | null> {
+  try {
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    const raw = await res.text();
+    let payload: RawGoogleTokenInfo | null = null;
+    if (raw) {
+      try {
+        payload = JSON.parse(raw) as RawGoogleTokenInfo;
+      } catch {
+        payload = null;
+      }
+    }
+    if (!res.ok || !payload || payload.error) return null;
+
+    /* Access-token tokeninfo may omit the OIDC profile fields; fill them from
+       the userinfo endpoint so every Google account has an email and id. */
+    if (!payload.email || !payload.sub) {
+      try {
+        const infoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (infoRes.ok) {
+          const info = (await infoRes.json()) as RawGoogleTokenInfo;
+          payload = {
+            ...info,
+            aud: payload.aud ?? payload.audience ?? payload.issued_to ?? payload.azp,
+            audience: payload.audience,
+            issued_to: payload.issued_to,
+            azp: payload.azp ?? info.azp,
+            exp: payload.exp,
+            expires_in: payload.expires_in ?? info.expires_in,
+          };
+        }
+      } catch {
+        /* Keep the tokeninfo payload; missing fields are reported below. */
+      }
+    }
+    return payload;
+  } catch {
+    return null;
+  }
 }
 
 export async function refresh(refreshToken: string): Promise<TokenPair> {

@@ -9,16 +9,25 @@ import 'package:flutter/services.dart';
 
 /// Normalises anything the user typed into a bare 8-digit national number.
 ///
-/// Accepts and discards a `+` prefix, an international `257` country code, a
-/// leading national `0`, spaces, dots, dashes and parentheses.
+/// Accepts and discards a `+` prefix, an international `00` prefix, a `257`
+/// country code, a leading national `0`, spaces, dots, dashes and parentheses.
 ///
 ///     '+257 79 11 10 01' -> '79111001'
+///     '00257 79 11 10 01' -> '79111001'
 ///     '079 11 10 01'     -> '79111001'
 ///     '79 11 10 01'      -> '79111001'
 String normalizeMsisdn(String input) {
   String digits = input.replaceAll(RegExp(r'[^0-9]'), '');
+  // Strip the international dialling prefix `00` and the `257` country code in
+  // either order, then any remaining national `0` prefixes. This covers every
+  // shape a phone's contact card or keypad can produce.
+  while (digits.startsWith('00')) {
+    digits = digits.substring(2);
+  }
   if (digits.startsWith('257')) digits = digits.substring(3);
-  if (digits.startsWith('0')) digits = digits.substring(1);
+  while (digits.startsWith('0')) {
+    digits = digits.substring(1);
+  }
   return digits;
 }
 
@@ -39,9 +48,12 @@ String _group(String digits) {
   return out.toString();
 }
 
-/// `^[267]\d{7}$` — mobile networks are 7 (Mobitel), 29 (Airtel) and 6 (Econet).
-bool isValidBurundiMsisdn(String input) =>
-    RegExp(r'^[267]\d{7}$').hasMatch(normalizeMsisdn(input));
+/// Burundi uses a closed 8-digit national plan (no trunk prefix): `79 11 10 01`.
+///
+/// Only the national length is enforced. The exact mobile/fixed prefix changes
+/// over time (ARCT keeps assigning new blocks), so a real subscriber must never
+/// be rejected just because their prefix isn't in a hard-coded list.
+bool isValidBurundiMsisdn(String input) => normalizeMsisdn(input).length == 8;
 
 /// Live input formatter: removes everything that is not a digit, caps the raw
 /// digits at [maxDigits] and regroups them in pairs.
@@ -52,9 +64,10 @@ bool isValidBurundiMsisdn(String input) =>
 /// still happens when the value is validated and sent, so the API still
 /// receives the bare national number.
 class MsisdnFormatter extends TextInputFormatter {
-  const MsisdnFormatter({this.maxDigits = 12});
+  const MsisdnFormatter({this.maxDigits = 15});
 
-  /// Enough for `257` plus the 8 national digits, with room for a leading `0`.
+  /// Enough for an international `00` + `257` + the 8 national digits, with
+  /// room for a leading `0`.
   final int maxDigits;
 
   @override

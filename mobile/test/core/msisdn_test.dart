@@ -47,12 +47,14 @@ void main() {
       expect(isValidBurundiMsisdn(''), isFalse);
       expect(isValidBurundiMsisdn('7911100'), isFalse, reason: '7 digits');
       expect(isValidBurundiMsisdn('791110011'), isFalse, reason: '9 digits');
-      expect(
-        isValidBurundiMsisdn('19111001'),
-        isFalse,
-        reason: 'unknown prefix',
-      );
       expect(isValidBurundiMsisdn('abcdefgh'), isFalse);
+    });
+
+    test('accepts any 8-digit national number regardless of prefix', () {
+      // ARCT assigns new blocks over time, so a real subscriber must never be
+      // rejected just because their prefix isn't in a hard-coded list.
+      expect(isValidBurundiMsisdn('19111001'), isTrue);
+      expect(isValidBurundiMsisdn('00257 79 11 10 01'), isTrue);
     });
   });
 
@@ -98,8 +100,8 @@ void main() {
       },
     );
 
-    test('caps the number at 12 digits', () {
-      expect(apply('7911100199999999').text, '79 11 10 01 99 99');
+    test('caps the number at 15 digits', () {
+      expect(apply('7911100199999999').text, '79 11 10 01 99 99 99 9');
     });
 
     test('keeps a leading 0 or 257 while the user types it', () {

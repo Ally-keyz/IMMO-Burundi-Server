@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -23,10 +24,6 @@ final featuredShelfProvider = FutureProvider<List<PropertySummary>>(
   (Ref ref) => ref.read(apiClientProvider).properties.featured(limit: 8),
 );
 
-final recentShelfProvider = FutureProvider<List<PropertySummary>>(
-  (Ref ref) => ref.read(apiClientProvider).properties.recent(limit: 8),
-);
-
 final allPropertiesProvider = FutureProvider<List<PropertySummary>>(
   (Ref ref) => ref
       .read(apiClientProvider)
@@ -47,9 +44,9 @@ final notificationsUnreadProvider = FutureProvider<int>(
   (Ref ref) => ref.read(apiClientProvider).notifications.unreadCount(),
 );
 
-/// Home, laid out after Wizzo Market: compact logo/city/search app bar,
-/// category chips, recent rail, featured carousel, 2-column For You grid, top
-/// agents rail, CTA and the floating chat button.
+/// Home, laid out after Wizzo Market: black logo/search/bell app bar with a
+/// white status bar, category chips, tagline, featured carousel, 2-column
+/// For You grid, top agents rail, CTA and the floating chat button.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -59,14 +56,10 @@ class HomeScreen extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final AppPalette p = AppPalette.of(context);
     final int unread = ref.watch(notificationsUnreadProvider).valueOrNull ?? 0;
-    final bool dark = theme.brightness == Brightness.dark;
 
     final List<PropertySummary> featured =
         ref.watch(featuredShelfProvider).valueOrNull ??
         const <PropertySummary>[];
-    final AsyncValue<List<PropertySummary>> recent = ref.watch(
-      recentShelfProvider,
-    );
     final AsyncValue<List<PropertySummary>> all = ref.watch(
       allPropertiesProvider,
     );
@@ -74,53 +67,17 @@ class HomeScreen extends ConsumerWidget {
         ref.watch(topAgentsProvider).valueOrNull ?? const <AgentSummary>[];
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leadingWidth: 104,
-        toolbarHeight: 72,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 14),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Image.asset(
-              dark
-                  ? 'assets/images/logo-crop-light.png'
-                  : 'assets/images/logo-crop.png',
-              height: 40,
-              fit: BoxFit.contain,
-            ),
-          ),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(74),
+        child: _HomeAppBar(
+          unread: unread,
+          onSearch: () => context.push('/home/search'),
+          onBell: () => context.push('/you/settings/notifications'),
         ),
-        titleSpacing: 6,
-        title: _HomeSearchField(onTap: () => context.push('/home/search')),
-        actions: <Widget>[
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: () => context.push('/you/settings/notifications'),
-            icon: Badge(
-              isLabelVisible: unread > 0,
-              backgroundColor: AppColors.accent,
-              textColor: AppColors.onAccent,
-              label: Text(
-                unread > 99 ? '99+' : '$unread',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              child: const Icon(Icons.notifications_none),
-            ),
-          ),
-          const SizedBox(width: 4),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => Future.wait<void>(<Future<void>>[
           ref.refresh(featuredShelfProvider.future),
-          ref.refresh(recentShelfProvider.future),
           ref.refresh(allPropertiesProvider.future),
           ref.refresh(topAgentsProvider.future),
         ]),
@@ -140,7 +97,6 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            SliverToBoxAdapter(child: _RecentRail(recent: recent)),
             SliverToBoxAdapter(child: _FeaturedCarousel(featured: featured)),
             SliverToBoxAdapter(
               child: Padding(
@@ -184,7 +140,6 @@ class _HomeSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette p = AppPalette.of(context);
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Semantics(
       button: true,
@@ -193,30 +148,121 @@ class _HomeSearchField extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: p.border),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x1F000000),
+                blurRadius: 10,
+                offset: Offset(0, 2),
+              ),
+            ],
           ),
           child: Row(
             children: <Widget>[
-              Icon(Icons.search, size: 18, color: p.textSecondary),
+              const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.darkPlaceholder,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   l10n.heroSearchPlaceholder,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: p.textSecondary,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.lightText2,
                   ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Modern zinc-100 home app bar: the status bar shares the bar background with
+/// dark icons, above a rounded bar with the logo, search pill and bell.
+class _HomeAppBar extends StatelessWidget {
+  const _HomeAppBar({
+    required this.unread,
+    required this.onSearch,
+    required this.onBell,
+  });
+
+  /// Tailwind zinc-100, the surface of the home app bar.
+  static const Color _barColor = Color(0xFFF4F4F5);
+  static const Color _barForeground = Color(0xFF27272A);
+
+  final int unread;
+  final VoidCallback onSearch;
+  final VoidCallback onBell;
+
+  @override
+  Widget build(BuildContext context) {
+    final double topInset = MediaQuery.paddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: _barColor,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(height: topInset, color: _barColor),
+          Container(
+            height: 74,
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+            decoration: const BoxDecoration(
+              color: _barColor,
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Image.asset(
+                  'assets/images/logo-crop.png',
+                  height: 40,
+                  fit: BoxFit.contain,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: _HomeSearchField(onTap: onSearch)),
+                const SizedBox(width: 4),
+                IconButton(
+                  onPressed: onBell,
+                  tooltip: MaterialLocalizations.of(
+                    context,
+                  ).showMenuTooltip,
+                  icon: Badge(
+                    isLabelVisible: unread > 0,
+                    backgroundColor: AppColors.accent,
+                    textColor: AppColors.onAccent,
+                    label: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: const TextStyle(
+                        fontSize: 7,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: _barForeground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -467,100 +513,6 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _RecentRail extends StatelessWidget {
-  const _RecentRail({required this.recent});
-
-  final AsyncValue<List<PropertySummary>> recent;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
-    final List<PropertySummary> items =
-        recent.valueOrNull ?? const <PropertySummary>[];
-    if (items.isEmpty && !recent.isLoading) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 20,
-                  color: AppColors.accent,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    l10n.homeRecent,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => context.push('/home/search'),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        l10n.commonViewAll,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppPalette.of(context).textSecondary,
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, size: 18),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 320,
-            child: items.isEmpty
-                ? ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: 3,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, _) => const SizedBox(
-                      width: 156,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          AspectRatio(
-                            aspectRatio: 3 / 4,
-                            child: ShimmerBox(radius: 8),
-                          ),
-                          SizedBox(height: 10),
-                          ShimmerBox(width: 100, height: 16),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (BuildContext context, int i) => SizedBox(
-                      width: 156,
-                      child: PropertyCard(property: items[i]),
-                    ),
-                  ),
-          ),
-        ],
-      ),
     );
   }
 }

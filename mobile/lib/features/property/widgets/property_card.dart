@@ -90,7 +90,7 @@ class PropertyCard extends ConsumerWidget {
                       : l10n.propertyForSale,
                   style: const TextStyle(
                     color: AppColors.onAccent,
-                    fontSize: 11,
+                    fontSize: 8,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

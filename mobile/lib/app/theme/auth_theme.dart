@@ -51,6 +51,11 @@ abstract final class AuthColors {
 abstract final class AuthTypography {
   static const String displayFamily = 'Poppins';
 
+  static double _reduced(double size) {
+    final double next = size - 3;
+    return next < 7 ? 7 : next;
+  }
+
   static TextStyle display(
     double size, {
     FontWeight weight = FontWeight.w700,
@@ -58,7 +63,7 @@ abstract final class AuthTypography {
     double? letterSpacing,
     Color color = AuthColors.deepBlue,
   }) => GoogleFonts.poppins(
-    fontSize: size,
+    fontSize: _reduced(size),
     fontWeight: weight,
     height: height,
     letterSpacing: letterSpacing,
@@ -71,7 +76,7 @@ abstract final class AuthTypography {
     double? height,
     Color color = AuthColors.muted,
   }) => GoogleFonts.poppins(
-    fontSize: size,
+    fontSize: _reduced(size),
     fontWeight: weight,
     height: height,
     color: color,

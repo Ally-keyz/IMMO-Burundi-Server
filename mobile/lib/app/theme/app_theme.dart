@@ -99,7 +99,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: typography.titleLarge?.copyWith(
-          fontSize: 17,
+          fontSize: 14,
           fontWeight: FontWeight.w700,
           color: text,
         ),

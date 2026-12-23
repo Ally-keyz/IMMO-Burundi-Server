@@ -567,7 +567,7 @@ class _SearchMapState extends State<_SearchMap> {
                 padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(
                   '© Mapbox © OpenStreetMap',
-                  style: TextStyle(fontSize: 9, color: Colors.black87),
+                  style: TextStyle(fontSize: 6, color: Colors.black87),
                 ),
               ),
             ),

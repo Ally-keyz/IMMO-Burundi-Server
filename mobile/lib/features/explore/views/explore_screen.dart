@@ -120,7 +120,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               l10n.navExplore,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
-                fontSize: 18,
+                fontSize: 15,
               ),
             ),
             Text(
@@ -395,7 +395,7 @@ class _CategoryChip extends StatelessWidget {
             color: selected
                 ? Colors.white
                 : Colors.white.withValues(alpha: 0.85),
-            fontSize: 14,
+            fontSize: 11,
             height: 1.15,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),

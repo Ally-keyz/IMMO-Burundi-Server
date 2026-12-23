@@ -63,7 +63,7 @@ abstract final class AppTheme {
           outlineVariant: isDark
               ? const Color(0xFF1F1F1F)
               : const Color(0xFFEEEEF0),
-          error: AppColors.danger,
+          error: isDark ? const Color(0xFFDC2626) : AppColors.danger,
           onError: Colors.white,
           errorContainer: isDark
               ? const Color(0xFF7F1D1D)
@@ -72,10 +72,13 @@ abstract final class AppTheme {
               ? const Color(0xFFFCA5A5)
               : const Color(0xFF7F1D1D),
           inverseSurface: isDark ? const Color(0xFFFAFAFA) : const Color(0xFF18181B),
-          inversePrimary: AppColors.accentStrong,
+          inversePrimary: isDark ? AppColors.accentStrong : AppColors.tileNavy,
         );
 
-    final TextTheme typography = AppTypography.textTheme(text);
+    final TextTheme typography = AppTypography.textTheme(
+      text,
+      brightness: brightness,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -83,13 +86,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
       canvasColor: bg,
-      fontFamily: AppTypography.family,
-      textTheme: typography.copyWith(
-        // Secondary/meta copy uses the site's --immo-text-2.
-        bodySmall: typography.bodySmall?.copyWith(color: text2),
-        labelSmall: typography.labelSmall?.copyWith(color: text2),
-        titleSmall: typography.titleSmall?.copyWith(color: text2),
-      ),
+      textTheme: typography,
       extensions: <ThemeExtension<dynamic>>[
         isDark ? ImmoTokens.dark : ImmoTokens.light,
       ],
@@ -101,7 +98,11 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: typography.titleMedium,
+        titleTextStyle: typography.titleLarge?.copyWith(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: text,
+        ),
         iconTheme: IconThemeData(color: text, size: 24),
         systemOverlayStyle: isDark
             ? SystemUiOverlayStyle.light
@@ -122,9 +123,7 @@ abstract final class AppTheme {
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (Set<WidgetState> states) => AppTypography.w(
-            11,
-            weight: 500,
+          (Set<WidgetState> states) => typography.labelSmall?.copyWith(
             color: states.contains(WidgetState.selected)
                 ? AppColors.accent
                 : text2,
@@ -149,7 +148,7 @@ abstract final class AppTheme {
         backgroundColor: field,
         selectedColor: AppColors.accent,
         side: BorderSide(color: border),
-        labelStyle: AppTypography.w(14, weight: 500, color: text),
+        labelStyle: typography.labelLarge?.copyWith(color: text),
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.brPill),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -165,16 +164,18 @@ abstract final class AppTheme {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
-        hintStyle: AppTypography.w(
-          14,
+        hintStyle: typography.bodyMedium?.copyWith(
           color: isDark
               ? AppColors.darkPlaceholder
               : AppColors.lightPlaceholder,
         ),
-        labelStyle: AppTypography.w(14, color: text2),
-        floatingLabelStyle: AppTypography.w(14, weight: 500, color: text),
-        helperStyle: AppTypography.w(12, color: text2),
-        errorStyle: AppTypography.w(12, color: AppColors.danger),
+        labelStyle: typography.bodyMedium?.copyWith(color: text2),
+        floatingLabelStyle: typography.bodyMedium?.copyWith(
+          color: text,
+          fontWeight: FontWeight.w500,
+        ),
+        helperStyle: typography.bodySmall?.copyWith(color: text2),
+        errorStyle: typography.bodySmall?.copyWith(color: AppColors.danger),
         border: OutlineInputBorder(
           borderRadius: AppRadii.brMd,
           borderSide: BorderSide(color: border),
@@ -206,7 +207,9 @@ abstract final class AppTheme {
           // Width 0, not `Size.fromHeight` (which is `double.infinity` wide and
           // crashes any button laid out with unbounded width, e.g. in a `Row`).
           minimumSize: const Size(0, AppSpacing.tapTarget),
-          textStyle: AppTypography.w(15, weight: 700),
+          textStyle: typography.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
           shape: const RoundedRectangleBorder(borderRadius: AppRadii.brPill),
         ),
       ),
@@ -216,7 +219,9 @@ abstract final class AppTheme {
           foregroundColor: text,
           side: BorderSide(color: border),
           minimumSize: const Size(0, AppSpacing.tapTarget),
-          textStyle: AppTypography.w(15, weight: 500),
+          textStyle: typography.titleMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+          ),
           shape: const RoundedRectangleBorder(borderRadius: AppRadii.brPill),
         ),
       ),
@@ -224,7 +229,9 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: text,
-          textStyle: AppTypography.w(14, weight: 500),
+          textStyle: typography.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
 
@@ -233,7 +240,8 @@ abstract final class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           textStyle: WidgetStatePropertyAll<TextStyle>(
-            AppTypography.w(14, weight: 500),
+            typography.labelLarge?.copyWith(fontWeight: FontWeight.w500) ??
+                const TextStyle(),
           ),
           side: WidgetStatePropertyAll<BorderSide>(BorderSide(color: border)),
           shape: const WidgetStatePropertyAll<OutlinedBorder>(
@@ -256,13 +264,13 @@ abstract final class AppTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.brXl),
-        titleTextStyle: typography.titleMedium,
+        titleTextStyle: typography.titleLarge,
         contentTextStyle: typography.bodyMedium,
       ),
 
       snackBarTheme: SnackBarThemeData(
         backgroundColor: ink,
-        contentTextStyle: AppTypography.w(14, color: inkOn),
+        contentTextStyle: typography.bodyMedium?.copyWith(color: inkOn),
         actionTextColor: AppColors.accent,
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.brMd),
@@ -273,8 +281,8 @@ abstract final class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: text,
         textColor: text,
-        titleTextStyle: typography.bodyMedium,
-        subtitleTextStyle: AppTypography.w(12, color: text2),
+        titleTextStyle: typography.bodyLarge,
+        subtitleTextStyle: typography.bodyMedium?.copyWith(color: text2),
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.brMd),
         minVerticalPadding: AppSpacing.md,
       ),

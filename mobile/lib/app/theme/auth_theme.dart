@@ -1,37 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Auth-flow design tokens.
+/// Auth-flow design tokens, aligned to the Wizzo mobile palette.
 ///
-/// The sign-in, sign-up and onboarding screens use a dedicated palette and a
-/// slab-serif display face that come from the auth reference design, not from
-/// the app's general design system. Every colour, radius, shadow and duration
-/// those screens need lives here, so no auth widget constructs a `Color`
-/// literal or a raw `BorderRadius`.
+/// Every colour, radius, shadow and duration those screens need lives here,
+/// so no auth widget constructs a `Color` literal or a raw `BorderRadius`.
 ///
-/// The palette is fixed: the header band must stay deep blue in both light and
+/// The palette is fixed: the header band must stay deep navy in both light and
 /// dark mode (the reference has no dark variant), so these tokens deliberately
 /// do not branch on brightness.
 abstract final class AuthColors {
-  /// Headers, links, focus states, icons.
-  static const Color primaryBlue = Color(0xFF1E5EFF);
+  /// Headers, links, focus states, icons (Wizzo info blue).
+  static const Color primaryBlue = Color(0xFF3B82F6);
 
-  /// Header band, headings, text on yellow.
-  static const Color deepBlue = Color(0xFF0B2A6F);
+  /// Header band, headings, text on yellow (Wizzo navy).
+  static const Color deepBlue = Color(0xFF0B0E1A);
 
-  /// Primary CTA buttons, highlights.
+  /// Primary CTA buttons, highlights (Wizzo gold).
   static const Color accentYellow = Color(0xFFFFD60A);
 
-  /// Accent pressed state.
+  /// Accent pressed state (Wizzo gold-dark).
   static const Color accentYellowPressed = Color(0xFFE6BF00);
 
-  /// Cards, input backgrounds, text on blue.
+  /// Cards, input backgrounds, text on navy.
   static const Color white = Color(0xFFFFFFFF);
 
-  /// Text on the deep-blue band that is not the headline.
+  /// Text on the navy band that is not the headline.
   static const Color whiteSoft = Color(0xCCFFFFFF);
 
-  /// Screen/card background.
-  static const Color softBlueWhite = Color(0xFFFAFAFA);
+  /// Screen/card background (Wizzo light background).
+  static const Color softBlueWhite = Color(0xFFFFFFFF);
 
   /// Labels, placeholders, helper text.
   static const Color muted = Color(0xFF71717A);
@@ -49,12 +47,9 @@ abstract final class AuthColors {
   static const Color errorSoft = Color(0xFFFEE2E2);
 }
 
-/// The slab-serif face of the reference, bundled as `RobotoSlab-*.ttf`.
-///
-/// Body copy keeps the app's Roboto; only display text, labels on fields and
-/// button text switch to the slab.
+/// Wizzo's body/heading face: Poppins via `google_fonts`.
 abstract final class AuthTypography {
-  static const String displayFamily = 'Roboto Slab';
+  static const String displayFamily = 'Poppins';
 
   static TextStyle display(
     double size, {
@@ -62,8 +57,7 @@ abstract final class AuthTypography {
     double? height,
     double? letterSpacing,
     Color color = AuthColors.deepBlue,
-  }) => TextStyle(
-    fontFamily: displayFamily,
+  }) => GoogleFonts.poppins(
     fontSize: size,
     fontWeight: weight,
     height: height,
@@ -76,7 +70,7 @@ abstract final class AuthTypography {
     FontWeight weight = FontWeight.w400,
     double? height,
     Color color = AuthColors.muted,
-  }) => TextStyle(
+  }) => GoogleFonts.poppins(
     fontSize: size,
     fontWeight: weight,
     height: height,

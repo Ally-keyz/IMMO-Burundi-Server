@@ -16,11 +16,11 @@
 library;
 
 abstract final class AppConfig {
-  /// API origin, without a trailing slash. Defaults to the deployed Vercel
+  /// API origin, without a trailing slash. Defaults to the deployed Render
   /// backend. Override locally with `--dart-define=API_BASE_URL=...`.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://backend-server-amber.vercel.app/api',
+    defaultValue: 'https://backend2-server-4.onrender.com/api',
   );
 
   /// Public Mapbox token used by the property and search maps.

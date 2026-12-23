@@ -10,8 +10,8 @@ holds the single decorative animation.
 ## Requirements
 
 - Flutter 3.38.5 (Dart 3.10.4)
-- An API to talk to. The default points at the deployed Vercel backend
-  (`https://backend-server-amber.vercel.app/api`). Override for local work with
+- An API to talk to. The default points at the deployed Render backend
+  (`https://backend2-server-4.onrender.com/api`). Override for local work with
   `--dart-define=API_BASE_URL=http://<host>:4000/api`.
 
 ## Running
@@ -29,7 +29,7 @@ anywhere else. See `lib/app/config/app_config.dart`.
 
 | Define | Default | Notes |
 | --- | --- | --- |
-| `API_BASE_URL` | `https://backend-server-amber.vercel.app/api` | API origin, no trailing slash |
+| `API_BASE_URL` | `https://backend2-server-4.onrender.com/api` | API origin, no trailing slash |
 | `MAPBOX_TOKEN` | bundled public Mapbox token | Property + search maps |
 | `SITE_URL` | `https://www.immoburundi.bi` | About, share links, deep links |
 | `ENV` | `prod` | Shown on the About screen |
